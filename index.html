@@ -1,23 +1,52 @@
 <!doctype html>
-<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111827"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="POS"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>POS</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="style.css"></head>
-<body><header><div class="brand"><img src="icon.svg" alt="POS"><div><b>POS</b><small>ระบบขายหน้าร้าน</small></div></div><span id="sync" class="sync">● ออฟไลน์/ยังไม่เชื่อมชีต</span></header>
-<nav><button class="tab active" data-page="sale">ขายสินค้า</button><button class="tab" data-page="split">หารเงิน</button><button class="tab" data-page="receipt">ใบเสร็จ</button><button class="tab" data-page="settings">ตั้งค่า</button></nav>
+<html lang="th"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16834a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="POS">
+<title>POS</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="style.css">
+</head><body>
+<header><div class="brand"><img src="icon.svg" alt="POS"><div><b>POS</b><small>ระบบขายหน้าร้าน</small></div></div><span id="sync" class="sync">● ยังไม่เชื่อมชีต</span></header>
+<nav>
+<button class="tab active" data-page="sale">ขายสินค้า</button><button class="tab" data-page="split">หารเงิน</button><button class="tab" data-page="receipt">ใบเสร็จ</button><button class="tab" data-page="settings">ตั้งค่า</button>
+</nav>
 <main>
-<section id="sale" class="page show"><div class="layout"><div class="panel"><h2>รายการสินค้า</h2><div class="addrow"><input id="pname" placeholder="ชื่อสินค้า/รายการ"><input id="price" type="number" min="0" step="0.01" placeholder="ราคา ฿"><input id="qty" type="number" min="1" value="1" placeholder="จำนวน"><button id="add">เพิ่ม</button></div><div class="catalog-panel">
-<h3>คลังรายการที่บันทึกไว้</h3>
-<p class="hint">บันทึกชื่อรายการไว้ก่อนได้ ไม่ต้องกำหนดราคา เมื่อจะขายหรือหารเงินค่อยใส่ราคา จำนวน และรายละเอียด</p>
-<div class="addrow catalog-add"><input id="catalogName" placeholder="ชื่อรายการ เช่น ข้าวผัด / ค่าเดินทาง"><input id="catalogDesc" placeholder="รายละเอียดเริ่มต้น (ไม่บังคับ)"><button type="button" id="saveCatalogItem">บันทึกชื่อรายการ</button></div>
-<div id="catalogList" class="catalog-list"><p class="muted">ยังไม่มีรายการในคลัง</p></div>
-</div><div id="items" class="items"><p class="muted">ยังไม่มีรายการสินค้า</p></div><div class="addrow"><input id="discount" type="number" min="0" value="0" placeholder="ส่วนลด ฿"><input id="note" placeholder="หมายเหตุ (ถ้ามี)"></div></div><aside class="panel totalbox"><h2>สรุปยอด</h2><div class="line"><span>รวมสินค้า</span><b id="subtotal">฿0.00</b></div><div class="line"><span>ส่วนลด</span><b id="discountView">฿0.00</b></div><div class="grand"><span>ยอดสุทธิ</span><strong id="total">฿0.00</strong></div><label>รับเงินมา (บาท)<input id="paid" type="number" min="0" step="0.01" placeholder="0.00"></label><div class="line"><span>เงินทอน</span><b id="change">฿0.00</b></div><button class="primary full" id="checkout">บันทึกการขายและออกใบเสร็จ</button><button class="ghost full" id="clear">ล้างรายการ</button></aside></div></section>
-<section id="split" class="page"><div class="panel narrow"><h2>หารเงิน</h2><p class="hint">เลือกรายการจากหน้าขายสินค้า หรือเพิ่มรายการใหม่ได้ที่นี่ ยอดเงินจะคำนวณให้อัตโนมัติ</p><div class="split-source"><div class="split-heading"><b>รายการจากหน้าขายสินค้า</b><button type="button" class="ghost" id="selectAllSale">เลือกทั้งหมด</button></div><div id="saleItemsForSplit" class="split-pick"><p class="muted">ยังไม่มีสินค้าในหน้าขาย</p></div><button type="button" class="primary full" id="addSelectedSale">เพิ่มรายการที่เลือกเข้าหน้าหารเงิน</button></div><div class="split-source"><b>เพิ่มรายการเอง</b><div class="addrow split-addrow"><input id="splitName" placeholder="ชื่อรายการ เช่น ค่าอาหาร"><input id="splitPrice" type="number" min="0" step="0.01" placeholder="ราคา ฿"><input id="splitQty" type="number" min="1" step="1" value="1" placeholder="จำนวน"><button type="button" id="addSplitItem">เพิ่ม</button></div></div><b>รายการที่นำมาหาร</b><div id="splitItems" class="split-list"><p class="muted">ยังไม่มีรายการ กรุณาเลือกรายการด้านบนหรือเพิ่มเอง</p></div><div class="line"><span>รวมรายการ</span><b id="splitSubtotal">฿0.00</b></div><label>ค่าบริการ/ทิปเพิ่มเติม (บาท)<input id="extra" type="number" min="0" step="0.01" value="0"></label><label>จำนวนคน<input id="people" type="number" min="1" step="1" value="2"></label><button class="primary full" id="calcSplit">คำนวณหารเงิน</button><div id="splitResult" class="splitresult">เพิ่มรายการและระบุจำนวนคน</div><button type="button" class="primary full" id="makeSplitReceipt">สร้างใบเสร็จหารเงิน</button><button type="button" class="ghost full" id="clearSplit">ล้างรายการหารเงิน</button></div></section>
-<section id="receipt" class="page"><div class="panel narrow"><h2>ใบเสร็จล่าสุด</h2><div id="receiptContent" class="receipt"><p class="muted">ยังไม่มีใบเสร็จ</p></div><div class="actions"><button id="downloadReceipt" class="primary">ดาวน์โหลดรูปใบเสร็จ</button><button id="share" class="ghost">แชร์รูปใบเสร็จ</button></div><h3>ประวัติการขาย</h3><div id="history"></div></div></section>
-<section id="settings" class="page"><div class="panel narrow"><h2>ตั้งค่า POS</h2><label>ชื่อร้าน<input id="shop" placeholder="ร้านของฉัน"></label><label>ข้อความท้ายใบเสร็จ<input id="footer" placeholder="ขอบคุณที่ใช้บริการ"></label><label>Google Apps Script Web App URL<textarea id="endpoint" rows="3" placeholder="วาง URL ที่ลงท้ายด้วย /exec"></textarea></label><button id="saveSettings" class="primary full">บันทึกการตั้งค่า</button><p class="hint">หากยังไม่เชื่อม Google Sheets แอปจะเก็บข้อมูลไว้ในอุปกรณ์นี้ก่อน เมื่อเชื่อม URL แล้ว รายการขายใหม่จะถูกส่งไปยัง Google Sheets</p><p id="settingStatus" class="muted"></p></div></section>
-</main><div id="itemModal" class="modal-backdrop" hidden>
-<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+<section id="sale" class="page show">
+  <div class="sale-toolbar"><div><h1>เลือกสินค้า</h1><p>แตะรายการเพื่อเพิ่มลงตะกร้า แล้วกำหนดราคาได้ทันที</p></div><button id="toggleCatalogForm" class="primary">＋ เพิ่มรายการใหม่</button></div>
+  <div class="catalog-create" id="catalogCreate" hidden>
+    <h3>เพิ่มรายการเข้าคลัง</h3>
+    <div class="catalog-fields"><input id="catalogName" placeholder="ชื่อสินค้า / บริการ"><input id="catalogCategory" placeholder="หมวดหมู่ เช่น อาหาร เครื่องดื่ม"><input id="catalogDesc" placeholder="รายละเอียด (ไม่บังคับ)"><label class="upload-label">เลือกรูปสินค้า <input id="catalogImage" type="file" accept="image/*"></label><button type="button" id="saveCatalogItem" class="primary">บันทึกเข้าคลัง</button></div>
+  </div>
+  <div class="sale-layout">
+    <section class="product-area panel">
+      <div class="product-tools"><input id="productSearch" placeholder="ค้นหาสินค้า..."><div id="categoryFilters" class="category-filters"></div></div>
+      <div id="catalogList" class="product-grid"><p class="muted">ยังไม่มีรายการในคลัง กดเพิ่มรายการใหม่</p></div>
+      <div class="manual-entry"><details><summary>เพิ่มรายการเฉพาะครั้งนี้ (ไม่บันทึกเข้าคลัง)</summary><div class="addrow"><input id="pname" placeholder="ชื่อสินค้า/รายการ"><input id="price" type="number" min="0" step="0.01" placeholder="ราคา ฿"><input id="qty" type="number" min="1" value="1" placeholder="จำนวน"><button id="add">เพิ่ม</button></div></details></div>
+    </section>
+    <aside class="panel cart-panel"><div class="cart-title"><h2>รายการที่เลือก</h2><span id="cartCount">0 รายการ</span></div>
+      <div id="items" class="items"><p class="muted">ยังไม่ได้เลือกรายการ</p></div>
+      <div class="cart-adjust"><input id="discount" type="number" min="0" value="0" placeholder="ส่วนลด ฿"><input id="note" placeholder="หมายเหตุ"></div>
+      <div class="line"><span>รวมสินค้า</span><b id="subtotal">฿0.00</b></div><div class="line"><span>ส่วนลด</span><b id="discountView">฿0.00</b></div>
+      <div class="grand"><span>ยอดสุทธิ</span><strong id="total">฿0.00</strong></div>
+      <label>รับเงินมา (บาท)<input id="paid" type="number" min="0" step="0.01" placeholder="0.00"></label><div class="line"><span>เงินทอน</span><b id="change">฿0.00</b></div>
+      <button class="primary full checkout" id="checkout">บันทึกการขายและออกใบเสร็จ</button><button class="ghost full" id="clear">ล้างรายการ</button>
+    </aside>
+  </div>
+</section>
+<section id="split" class="page">
+ <div class="sale-toolbar"><div><h1>หารเงิน</h1><p>เลือกรายการจากคลังหรือรายการขาย แล้วแก้ราคาได้ตามต้องการ</p></div></div>
+ <div class="panel split-catalog-panel"><h3>เลือกรายการจากคลัง</h3><div id="splitCatalogList" class="split-catalog-grid"><p class="muted">ยังไม่มีรายการในคลัง</p></div></div>
+ <div class="panel narrow split-panel"><h2>รายการจากหน้าขายสินค้า</h2><div class="split-source"><div class="split-heading"><b>รายการที่อยู่ในตะกร้าขาย</b><button type="button" class="ghost" id="selectAllSale">เลือกทั้งหมด</button></div><div id="saleItemsForSplit" class="split-pick"><p class="muted">ยังไม่มีสินค้าในหน้าขาย</p></div><button type="button" class="primary full" id="addSelectedSale">เพิ่มรายการที่เลือก</button></div>
+ <div class="split-source"><b>เพิ่มรายการเอง</b><div class="addrow split-addrow"><input id="splitName" placeholder="ชื่อรายการ"><input id="splitPrice" type="number" min="0" step="0.01" placeholder="ราคา ฿"><input id="splitQty" type="number" min="1" step="1" value="1"><button type="button" id="addSplitItem">เพิ่ม</button></div></div>
+ <h3>รายการที่นำมาหาร</h3><div id="splitItems" class="split-list"></div><div class="line"><span>รวมรายการ</span><b id="splitSubtotal">฿0.00</b></div>
+ <label>ค่าบริการ / ทิป<input id="extra" type="number" min="0" step="0.01" value="0"></label><label>จำนวนคน<input id="people" type="number" min="1" step="1" value="2"></label>
+ <button class="primary full" id="calcSplit">คำนวณหารเงิน</button><div id="splitResult" class="splitresult">เพิ่มรายการและระบุจำนวนคน</div>
+ <button type="button" class="primary full" id="makeSplitReceipt">สร้างใบเสร็จหารเงิน</button><button type="button" class="ghost full" id="clearSplit">ล้างรายการหารเงิน</button></div>
+</section>
+<section id="receipt" class="page"><div class="panel narrow"><h2>ใบเสร็จล่าสุด</h2><div id="receiptContent" class="receipt"><p class="muted">ยังไม่มีใบเสร็จ</p></div><div class="actions"><button id="downloadReceipt" class="primary">ดาวน์โหลดรูปใบเสร็จ</button><button id="share" class="ghost">แชร์รูปใบเสร็จ</button></div><h3>ประวัติเอกสาร</h3><div id="history"></div></div></section>
+<section id="settings" class="page"><div class="panel narrow"><h2>ตั้งค่า POS</h2><label>ชื่อร้าน<input id="shop" placeholder="ร้านของฉัน"></label><label>ข้อความท้ายใบเสร็จ<input id="footer" placeholder="ขอบคุณที่ใช้บริการ"></label><label>Google Apps Script Web App URL<textarea id="endpoint" rows="3" placeholder="วาง URL ที่ลงท้ายด้วย /exec"></textarea></label><button id="saveSettings" class="primary full">บันทึกการตั้งค่า</button><p class="hint">ข้อมูลจะเก็บในอุปกรณ์ และส่งไปยัง Google Sheets เมื่อเชื่อมต่อ</p><p id="settingStatus" class="muted"></p></div></section>
+</main>
+<div id="itemModal" class="modal-backdrop" hidden><div class="modal-card" role="dialog" aria-modal="true">
 <div class="modal-head"><h2 id="modalTitle">เพิ่มรายการ</h2><button type="button" id="closeItemModal" class="ghost">ปิด</button></div>
-<p id="modalItemName" class="modal-item-name"></p>
-<label>ราคา (บาท)<input id="modalPrice" type="number" min="0" step="0.01" placeholder="ใส่ราคาครั้งนี้"></label>
-<label>จำนวน<input id="modalQty" type="number" min="1" step="1" value="1"></label>
-<label>รายละเอียดเพิ่มเติม (ไม่บังคับ)<textarea id="modalDetails" rows="2" placeholder="เช่น ไม่เผ็ด / โต๊ะ 2 / หารเฉพาะบางคน"></textarea></label>
-<div class="modal-actions"><button type="button" class="ghost" id="cancelItemModal">ยกเลิก</button><button type="button" class="primary" id="confirmItemModal">เพิ่มรายการ</button></div>
-</div></div><footer>POS · ใช้ได้บนมือถือและแท็บเล็ต</footer><script src="app.js"></script></body></html>
+<p id="modalItemName" class="modal-item-name"></p><label>ราคา (บาท)<input id="modalPrice" type="number" min="0" step="0.01" placeholder="ใส่ราคา"></label>
+<label>จำนวน<input id="modalQty" type="number" min="1" step="1" value="1"></label><label>รายละเอียดเพิ่มเติม<textarea id="modalDetails" rows="2" placeholder="เช่น ไม่เผ็ด / โต๊ะ 2"></textarea></label>
+<div class="modal-actions"><button type="button" class="ghost" id="cancelItemModal">ยกเลิก</button><button type="button" class="primary" id="confirmItemModal">ยืนยัน</button></div></div></div>
+<footer>POS · รองรับมือถือและแท็บเล็ต</footer><script src="app.js"></script></body></html>
