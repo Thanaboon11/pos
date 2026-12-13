@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="th"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -42,7 +43,7 @@
  <button type="button" class="primary full" id="makeSplitReceipt">สร้างใบเสร็จหารเงิน</button><button type="button" class="ghost full" id="clearSplit">ล้างรายการหารเงิน</button></div>
 </section>
 <section id="receipt" class="page"><div class="panel narrow"><h2>ใบเสร็จล่าสุด</h2><div id="receiptContent" class="receipt"><p class="muted">ยังไม่มีใบเสร็จ</p></div><div class="actions"><button id="downloadReceipt" class="primary">ดาวน์โหลดรูปใบเสร็จ</button><button id="share" class="ghost">แชร์รูปใบเสร็จ</button></div><h3>ประวัติเอกสาร</h3><div id="history"></div></div></section>
-<section id="settings" class="page"><div class="panel narrow"><h2>ตั้งค่า POS</h2><label>ชื่อร้าน<input id="shop" placeholder="ร้านของฉัน"></label><label>ข้อความท้ายใบเสร็จ<input id="footer" placeholder="ขอบคุณที่ใช้บริการ"></label><label>Google Apps Script Web App URL<textarea id="endpoint" rows="3" placeholder="วาง URL ที่ลงท้ายด้วย /exec"></textarea></label><button id="saveSettings" class="primary full">บันทึกการตั้งค่า</button><p class="hint">ข้อมูลจะเก็บในอุปกรณ์ และส่งไปยัง Google Sheets เมื่อเชื่อมต่อ</p><p id="settingStatus" class="muted"></p></div></section>
+<section id="settings" class="page"><div class="panel narrow"><h2>ตั้งค่า POS</h2><label>ชื่อร้าน<input id="shop" placeholder="ร้านของฉัน"></label><label>ข้อความท้ายใบเสร็จ<input id="footer" placeholder="ขอบคุณที่ใช้บริการ"></label><label>Google Apps Script Web App URL<textarea id="endpoint" rows="3" placeholder="วาง URL ที่ลงท้ายด้วย /exec"></textarea></label><button id="saveSettings" class="primary full">บันทึกการตั้งค่า</button><button id="syncNow" class="ghost full" type="button">ซิงก์ข้อมูลกับอุปกรณ์อื่น</button><p class="hint">Google Sheets เป็นฐานข้อมูลกลางของมือถือและ iPad เมื่อเปิดแอปจะดึงข้อมูลล่าสุด และสามารถกดซิงก์เองได้</p><p id="settingStatus" class="muted"></p></div></section>
 </main>
 <div id="itemModal" class="modal-backdrop" hidden><div class="modal-card" role="dialog" aria-modal="true">
 <div class="modal-head"><h2 id="modalTitle">เพิ่มรายการ</h2><button type="button" id="closeItemModal" class="ghost">ปิด</button></div>
