@@ -1,52 +1,601 @@
-<!doctype html>
-<html lang="th"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#16834a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="POS">
-<title>POS</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="style.css">
-</head><body>
-<header><div class="brand"><img src="icon.svg" alt="POS"><div><b>POS</b><small>ระบบขายหน้าร้าน</small></div></div><span id="sync" class="sync">● ยังไม่เชื่อมชีต</span></header>
-<nav>
-<button class="tab active" data-page="sale">ขายสินค้า</button><button class="tab" data-page="split">หารเงิน</button><button class="tab" data-page="receipt">ใบเสร็จ</button><button class="tab" data-page="settings">ตั้งค่า</button>
-</nav>
-<main>
-<section id="sale" class="page show">
-  <div class="sale-toolbar"><div><h1>เลือกสินค้า</h1><p>แตะรายการเพื่อเพิ่มลงตะกร้า แล้วกำหนดราคาได้ทันที</p></div><button id="toggleCatalogForm" class="primary">＋ เพิ่มรายการใหม่</button></div>
-  <div class="catalog-create" id="catalogCreate" hidden>
-    <h3>เพิ่มรายการเข้าคลัง</h3>
-    <div class="catalog-fields"><input id="catalogName" placeholder="ชื่อสินค้า / บริการ"><input id="catalogCategory" placeholder="หมวดหมู่ เช่น อาหาร เครื่องดื่ม"><input id="catalogDesc" placeholder="รายละเอียด (ไม่บังคับ)"><label class="upload-label">เลือกรูปสินค้า <input id="catalogImage" type="file" accept="image/*"></label><button type="button" id="saveCatalogItem" class="primary">บันทึกเข้าคลัง</button></div>
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>GreenPOS - ระบบขายหน้าร้าน</title>
+
+  <!-- PWA & Mobile App Settings -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#388e3c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GreenPOS">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #43a047;
+      --primary-dark: #2e7d32;
+      --primary-light: #e8f5e9;
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Top Header */
+    header {
+      background: var(--primary); color: white; height: 56px; padding: 0 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12); z-index: 20; flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+    .nav-pills { display: flex; gap: 6px; }
+    .nav-btn {
+      background: rgba(255,255,255,0.15); border: none; color: white; padding: 7px 12px;
+      border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s;
+    }
+    .nav-btn.active { background: white; color: var(--primary-dark); }
+
+    /* Main Layout */
+    .main-wrapper { flex: 1; display: flex; overflow: hidden; position: relative; }
+    .view-section { display: none; width: 100%; height: 100%; }
+    .view-section.active { display: flex; }
+
+    /* POS Left: Product Grid */
+    .pos-left { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+    .filter-bar {
+      background: var(--surface); padding: 10px 14px; display: flex; gap: 8px;
+      overflow-x: auto; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .cat-chip {
+      padding: 6px 14px; border-radius: 20px; background: #f3f4f6; color: var(--text);
+      font-size: 13px; font-weight: 600; border: none; cursor: pointer; white-space: nowrap;
+    }
+    .cat-chip.active { background: var(--primary); color: white; }
+    .search-box {
+      padding: 8px 14px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; gap: 8px; flex-shrink: 0;
+    }
+    .search-box input {
+      flex: 1; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; outline: none;
+    }
+
+    .product-grid {
+      flex: 1; padding: 12px; overflow-y: auto;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px;
+      align-content: start;
+    }
+    .product-card {
+      background: var(--surface); border-radius: 10px; overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; transition: transform 0.1s;
+      display: flex; flex-direction: column; position: relative; border: 1px solid var(--border);
+    }
+    .product-card:active { transform: scale(0.97); }
+    .product-img {
+      width: 100%; height: 105px; object-fit: cover; background: #e5e7eb;
+    }
+    .product-info { padding: 8px; text-align: center; background: white; }
+    .product-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .product-price { font-size: 13px; font-weight: 700; color: var(--primary-dark); margin-top: 2px; }
+
+    /* POS Right: Ticket / Cart */
+    .pos-right {
+      width: 340px; background: var(--surface); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .ticket-header {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; font-weight: 700;
+    }
+    .clear-btn { background: #fee2e2; color: var(--danger); border: none; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .ticket-list { flex: 1; overflow-y: auto; padding: 10px 14px; }
+    .cart-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 14px;
+    }
+    .qty-controls { display: flex; align-items: center; gap: 6px; }
+    .qty-btn {
+      width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--border);
+      background: #f9fafb; font-weight: bold; cursor: pointer;
+    }
+    .ticket-summary {
+      padding: 12px 16px; background: #f9fafb; border-top: 1px solid var(--border);
+    }
+    .sum-row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; color: var(--muted); }
+    .sum-total { display: flex; justify-content: space-between; font-size: 19px; font-weight: 800; color: var(--text); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+    .checkout-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; padding: 12px; background: white; border-top: 1px solid var(--border); }
+    .btn-hold { background: #e8f5e9; color: var(--primary-dark); border: 1px solid var(--primary); border-radius: 8px; padding: 12px; font-weight: 700; cursor: pointer; }
+    .btn-pay { background: var(--primary); color: white; border: none; border-radius: 8px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .btn-pay:disabled { background: #9ca3af; }
+
+    /* Mobile Cart Bar */
+    .mobile-cart-bar {
+      display: none; background: var(--primary); color: white; padding: 12px 16px;
+      justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer;
+    }
+
+    /* Other Tabs (Finance & Manage) */
+    .page-container { max-width: 600px; width: 100%; margin: 0 auto; padding: 16px; overflow-y: auto; }
+    .card { background: white; border-radius: 12px; padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 16px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+    .form-group input, .form-group select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; }
+    .btn-full { width: 100%; background: var(--primary); color: white; border: none; padding: 12px; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; }
+
+    /* Modal / Receipt */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none;
+      align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal-box { background: white; border-radius: 14px; max-width: 380px; width: 100%; padding: 20px; max-height: 90vh; overflow-y: auto; }
+    .receipt-paper { background: #fff; padding: 16px; border: 1px dashed #9ca3af; font-family: monospace; }
+
+    @media (max-width: 768px) {
+      .pos-right {
+        position: fixed; inset: 56px 0 0 0; width: 100%; z-index: 30;
+        transform: translateY(100%); transition: transform 0.25s ease;
+      }
+      .pos-right.open { transform: translateY(0); }
+      .mobile-cart-bar { display: flex; }
+      .product-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px; }
+      .product-img { height: 82px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <img src="./icon.svg" width="28" height="28" alt="logo" style="border-radius:6px;">
+      <span>GreenPOS</span>
+    </div>
+    <div class="nav-pills">
+      <button class="nav-btn active" onclick="switchView('pos', this)">🛒 ขายหน้าร้าน</button>
+      <button class="nav-btn" onclick="switchView('finance', this)">💰 รายรับ-จ่าย</button>
+      <button class="nav-btn" onclick="switchView('manage', this)">📦 เพิ่มสินค้า</button>
+    </div>
+  </header>
+
+  <div class="main-wrapper">
+    <!-- 1. หน้าขายหน้าร้าน (POS) -->
+    <div id="view-pos" class="view-section active">
+      <div class="pos-left">
+        <div class="filter-bar" id="categoryBar">
+          <button class="cat-chip active" onclick="filterCategory('ทั้งหมด', this)">รายการทั้งหมด</button>
+        </div>
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="🔍 ค้นหาชื่อเมนู หรือ สินค้า..." oninput="renderProducts()">
+          <button class="cat-chip" onclick="loadData()" title="รีเฟรชข้อมูล">🔄</button>
+        </div>
+        <div class="product-grid" id="productGrid">
+          <div style="grid-column: 1/-1; text-align:center; padding:40px; color:#6b7280;">กำลังโหลดรายการสินค้าจาก Google Sheets...</div>
+        </div>
+        <div class="mobile-cart-bar" onclick="toggleMobileCart(true)">
+          <span>🛒 ดูตั๋วออเดอร์ (<span id="mobCount">0</span> รายการ)</span>
+          <span>฿<span id="mobTotal">0.00</span> ▴</span>
+        </div>
+      </div>
+
+      <div class="pos-right" id="posTicketPanel">
+        <div class="ticket-header">
+          <span>🧾 ตั๋วออเดอร์</span>
+          <div>
+            <button class="clear-btn" onclick="clearCart()">ล้างบิล</button>
+            <button class="clear-btn" style="background:#e5e7eb; color:#374151; margin-left:4px;" onclick="toggleMobileCart(false)">ปิด ▾</button>
+          </div>
+        </div>
+        <div class="ticket-list" id="cartList">
+          <div style="text-align:center; color:#9ca3af; margin-top:40px;">แตะสินค้าเพื่อเพิ่มลงบิล</div>
+        </div>
+        <div class="ticket-summary">
+          <div class="sum-row"><span>ยอดรวมย่อย</span><span>฿<span id="subTotal">0.00</span></span></div>
+          <div class="sum-row">
+            <span>ส่วนลด (บาท)</span>
+            <input type="number" id="discountInput" value="0" min="0" style="width:70px; text-align:right; padding:2px 6px; border:1px solid #d1d5db; border-radius:4px;" oninput="updateCartUI()">
+          </div>
+          <div class="sum-total"><span>รวมทั้งหมด</span><span style="color:var(--primary-dark);">฿<span id="grandTotal">0.00</span></span></div>
+        </div>
+        <div class="checkout-actions">
+          <select id="payMethod" style="border-radius:8px; border:1px solid #d1d5db; padding:8px; font-weight:600;">
+            <option value="เงินสด">💵 เงินสด</option>
+            <option value="โอนเงิน/QR">📱 โอน/QR</option>
+          </select>
+          <button class="btn-pay" id="btnCheckout" onclick="processCheckout()" disabled>ชำระเงิน</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. หน้าบันทึกรายรับ-รายจ่ายทั่วไป & ประวัติ -->
+    <div id="view-finance" class="view-section">
+      <div class="page-container">
+        <div class="card">
+          <h3 style="margin-top:0;">📝 บันทึกรายรับ - รายจ่ายร้าน</h3>
+          <div class="form-group">
+            <label>ประเภท</label>
+            <select id="txType">
+              <option value="รายจ่าย (ต้นทุน/ค่าใช้จ่าย)">🔴 รายจ่าย (ซื้อวัตถุดิบ/ค่าใช้จ่าย)</option>
+              <option value="รายรับ (อื่นๆ)">🟢 รายรับ (อื่นๆ)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>รายละเอียดรายการ</label>
+            <input type="text" id="txDetail" placeholder="เช่น ซื้อเนื้อหมู, ค่าน้ำแข็ง, ค่าไฟ">
+          </div>
+          <div class="form-group">
+            <label>จำนวนเงิน (บาท)</label>
+            <input type="number" id="txAmount" placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label>บัญชี / ช่องทาง</label>
+            <select id="txMethod">
+              <option value="เงินสดลิ้นชัก">เงินสดลิ้นชัก</option>
+              <option value="บัญชีธนาคารร้าน">บัญชีธนาคารร้าน</option>
+            </select>
+          </div>
+          <button class="btn-full" id="btnSaveTx" onclick="saveGeneralTx()">บันทึกลง Google Sheets</button>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">📊 ประวัติรายการล่าสุด</h3>
+          <div id="txHistoryList" style="font-size:13px; color:var(--muted);">กำลังโหลด...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. หน้าเพิ่มสินค้าใหม่ -->
+    <div id="view-manage" class="view-section">
+      <div class="page-container">
+        <div class="card">
+          <h3 style="margin-top:0;">➕ เพิ่มเมนู / สินค้าใหม่</h3>
+          <div class="form-group">
+            <label>ชื่อสินค้า / เมนู</label>
+            <input type="text" id="newProdName" placeholder="เช่น กะเพราหมูกรอบไข่ดาว">
+          </div>
+          <div class="form-group">
+            <label>ราคาขาย (บาท)</label>
+            <input type="number" id="newProdPrice" placeholder="60">
+          </div>
+          <div class="form-group">
+            <label>หมวดหมู่</label>
+            <input type="text" id="newProdCat" placeholder="เช่น อาหารจานหลัก, เครื่องดื่ม, ของหวาน">
+          </div>
+          <div class="form-group">
+            <label>ลิงก์รูปภาพ (URL) - ไม่ใส่ก็ได้</label>
+            <input type="text" id="newProdImg" placeholder="https://...">
+          </div>
+          <button class="btn-full" id="btnAddProd" onclick="addNewProduct()">บันทึกสินค้าลงชีท</button>
+        </div>
+      </div>
+    </div>
   </div>
-  <div class="sale-layout">
-    <section class="product-area panel">
-      <div class="product-tools"><input id="productSearch" placeholder="ค้นหาสินค้า..."><div id="categoryFilters" class="category-filters"></div></div>
-      <div id="catalogList" class="product-grid"><p class="muted">ยังไม่มีรายการในคลัง กดเพิ่มรายการใหม่</p></div>
-      <div class="manual-entry"><details><summary>เพิ่มรายการเฉพาะครั้งนี้ (ไม่บันทึกเข้าคลัง)</summary><div class="addrow"><input id="pname" placeholder="ชื่อสินค้า/รายการ"><input id="price" type="number" min="0" step="0.01" placeholder="ราคา ฿"><input id="qty" type="number" min="1" value="1" placeholder="จำนวน"><button id="add">เพิ่ม</button></div></details></div>
-    </section>
-    <aside class="panel cart-panel"><div class="cart-title"><h2>รายการที่เลือก</h2><span id="cartCount">0 รายการ</span></div>
-      <div id="items" class="items"><p class="muted">ยังไม่ได้เลือกรายการ</p></div>
-      <div class="cart-adjust"><input id="discount" type="number" min="0" value="0" placeholder="ส่วนลด ฿"><input id="note" placeholder="หมายเหตุ"></div>
-      <div class="line"><span>รวมสินค้า</span><b id="subtotal">฿0.00</b></div><div class="line"><span>ส่วนลด</span><b id="discountView">฿0.00</b></div>
-      <div class="grand"><span>ยอดสุทธิ</span><strong id="total">฿0.00</strong></div>
-      <label>รับเงินมา (บาท)<input id="paid" type="number" min="0" step="0.01" placeholder="0.00"></label><div class="line"><span>เงินทอน</span><b id="change">฿0.00</b></div>
-      <button class="primary full checkout" id="checkout">บันทึกการขายและออกใบเสร็จ</button><button class="ghost full" id="clear">ล้างรายการ</button>
-    </aside>
+
+  <!-- Modal ใบเสร็จ -->
+  <div class="modal-overlay" id="receiptModal">
+    <div class="modal-box">
+      <div class="receipt-paper" id="receiptPrintArea">
+        <div style="text-align:center; font-weight:bold; font-size:16px;">ใบเสร็จรับเงิน / RECEIPT</div>
+        <div style="text-align:center; font-size:12px; color:#555; margin-bottom:10px;" id="recMeta"></div>
+        <hr style="border:none; border-top:1px dashed #999;">
+        <div id="recItems" style="font-size:13px; margin:8px 0;"></div>
+        <hr style="border:none; border-top:1px dashed #999;">
+        <div id="recTotal" style="font-weight:bold; font-size:15px; text-align:right;"></div>
+        <div style="text-align:center; font-size:11px; margin-top:12px; color:#666;">ขอบคุณที่ใช้บริการ 🙏</div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+        <button class="btn-full" style="background:#374151;" onclick="downloadReceipt()">📷 บันทึกรูปบิล</button>
+        <button class="btn-full" onclick="closeReceiptModal()">เสร็จสิ้น</button>
+      </div>
+    </div>
   </div>
-</section>
-<section id="split" class="page">
- <div class="sale-toolbar"><div><h1>หารเงิน</h1><p>เลือกรายการจากคลังหรือรายการขาย แล้วแก้ราคาได้ตามต้องการ</p></div></div>
- <div class="panel split-catalog-panel"><h3>เลือกรายการจากคลัง</h3><div id="splitCatalogList" class="split-catalog-grid"><p class="muted">ยังไม่มีรายการในคลัง</p></div></div>
- <div class="panel narrow split-panel"><h2>รายการจากหน้าขายสินค้า</h2><div class="split-source"><div class="split-heading"><b>รายการที่อยู่ในตะกร้าขาย</b><button type="button" class="ghost" id="selectAllSale">เลือกทั้งหมด</button></div><div id="saleItemsForSplit" class="split-pick"><p class="muted">ยังไม่มีสินค้าในหน้าขาย</p></div><button type="button" class="primary full" id="addSelectedSale">เพิ่มรายการที่เลือก</button></div>
- <div class="split-source"><b>เพิ่มรายการเอง</b><div class="addrow split-addrow"><input id="splitName" placeholder="ชื่อรายการ"><input id="splitPrice" type="number" min="0" step="0.01" placeholder="ราคา ฿"><input id="splitQty" type="number" min="1" step="1" value="1"><button type="button" id="addSplitItem">เพิ่ม</button></div></div>
- <h3>รายการที่นำมาหาร</h3><div id="splitItems" class="split-list"></div><div class="line"><span>รวมรายการ</span><b id="splitSubtotal">฿0.00</b></div>
- <label>ค่าบริการ / ทิป<input id="extra" type="number" min="0" step="0.01" value="0"></label><label>จำนวนคน<input id="people" type="number" min="1" step="1" value="2"></label>
- <button class="primary full" id="calcSplit">คำนวณหารเงิน</button><div id="splitResult" class="splitresult">เพิ่มรายการและระบุจำนวนคน</div>
- <button type="button" class="primary full" id="makeSplitReceipt">สร้างใบเสร็จหารเงิน</button><button type="button" class="ghost full" id="clearSplit">ล้างรายการหารเงิน</button></div>
-</section>
-<section id="receipt" class="page"><div class="panel narrow"><h2>ใบเสร็จล่าสุด</h2><div id="receiptContent" class="receipt"><p class="muted">ยังไม่มีใบเสร็จ</p></div><div class="actions"><button id="downloadReceipt" class="primary">ดาวน์โหลดรูปใบเสร็จ</button><button id="share" class="ghost">แชร์รูปใบเสร็จ</button></div><h3>ประวัติเอกสาร</h3><div id="history"></div></div></section>
-<section id="settings" class="page"><div class="panel narrow"><h2>ตั้งค่า POS</h2><label>ชื่อร้าน<input id="shop" placeholder="ร้านของฉัน"></label><label>ข้อความท้ายใบเสร็จ<input id="footer" placeholder="ขอบคุณที่ใช้บริการ"></label><label>Google Apps Script Web App URL<textarea id="endpoint" rows="3" placeholder="วาง URL ที่ลงท้ายด้วย /exec"></textarea></label><button id="saveSettings" class="primary full">บันทึกการตั้งค่า</button><button id="syncNow" class="ghost full" type="button">ซิงก์ข้อมูลกับอุปกรณ์อื่น</button><p class="hint">Google Sheets เป็นฐานข้อมูลกลางของมือถือและ iPad แอปตรวจข้อมูลใหม่อัตโนมัติทุก 3 วินาทีขณะเปิดใช้งาน</p><p id="settingStatus" class="muted"></p></div></section>
-</main>
-<div id="itemModal" class="modal-backdrop" hidden><div class="modal-card" role="dialog" aria-modal="true">
-<div class="modal-head"><h2 id="modalTitle">เพิ่มรายการ</h2><button type="button" id="closeItemModal" class="ghost">ปิด</button></div>
-<p id="modalItemName" class="modal-item-name"></p><label>ราคา (บาท)<input id="modalPrice" type="number" min="0" step="0.01" placeholder="ใส่ราคา"></label>
-<label>จำนวน<input id="modalQty" type="number" min="1" step="1" value="1"></label><label>รายละเอียดเพิ่มเติม<textarea id="modalDetails" rows="2" placeholder="เช่น ไม่เผ็ด / โต๊ะ 2"></textarea></label>
-<div class="modal-actions"><button type="button" class="ghost" id="cancelItemModal">ยกเลิก</button><button type="button" class="primary" id="confirmItemModal">ยืนยัน</button></div></div></div>
-<footer>POS · รองรับมือถือและแท็บเล็ต</footer><script src="app.js"></script></body></html>
+
+  <script>
+    // เชื่อมต่อกับ Google Apps Script Web App URL ของคุณ
+    const API_URL = "https://script.google.com/macros/s/AKfycbyQXWfai9WVWhHfOG-RCd1na-aorTIaH606A318iXgQHseXHN8QGRnUf8t4Sgrbl2J1_g/exec";
+
+    let products = [];
+    let transactions = [];
+    let cart = [];
+    let selectedCategory = 'ทั้งหมด';
+
+    // ลงทะเบียน Service Worker สำหรับติดตั้งแอป (PWA)
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW:', err));
+    }
+
+    window.onload = loadData;
+
+    async function loadData() {
+      try {
+        const res = await fetch(`${API_URL}?action=getInitData`);
+        const data = await res.json();
+        if (data.status === 'success') {
+          products = data.products || [];
+          transactions = data.transactions || [];
+          renderCategories();
+          renderProducts();
+          renderHistory();
+        }
+      } catch (e) {
+        document.getElementById('productGrid').innerHTML = `<div style="grid-column:1/-1;text-align:center;color:red;padding:20px;">ไม่สามารถเชื่อมต่อ Google Sheets ได้ กรุณาตรวจสอบการ Deploy</div>`;
+      }
+    }
+
+    function switchView(viewName, btn) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('view-' + viewName).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function toggleMobileCart(show) {
+      const panel = document.getElementById('posTicketPanel');
+      if (show) panel.classList.add('open');
+      else panel.classList.remove('open');
+    }
+
+    function renderCategories() {
+      const cats = ['ทั้งหมด', ...new Set(products.map(p => p.category))];
+      const bar = document.getElementById('categoryBar');
+      bar.innerHTML = cats.map(c => `
+        <button class="cat-chip ${c === selectedCategory ? 'active' : ''}" onclick="filterCategory('${c}', this)">${c}</button>
+      `).join('');
+    }
+
+    function filterCategory(cat, btn) {
+      selectedCategory = cat;
+      document.querySelectorAll('.cat-chip').forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const filtered = products.filter(p => {
+        const matchCat = selectedCategory === 'ทั้งหมด' || p.category === selectedCategory;
+        const matchText = p.name.toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+
+      const grid = document.getElementById('productGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:30px;color:#6b7280;">ไม่พบรายการสินค้า</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const imgUrl = p.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name)}&background=43a047&color=fff&size=200`;
+        return `
+          <div class="product-card" onclick="addToCart('${p.id}')">
+            <img class="product-img" src="${imgUrl}" onerror="this.src='https://ui-avatars.com/api/?name=POS&background=43a047&color=fff'">
+            <div class="product-info">
+              <div class="product-name">${p.name}</div>
+              <div class="product-price">฿${p.price.toFixed(2)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addToCart(id) {
+      const prod = products.find(p => p.id === id);
+      if (!prod) return;
+      const existing = cart.find(c => c.id === id);
+      if (existing) existing.qty++;
+      else cart.push({ ...prod, qty: 1 });
+      updateCartUI();
+    }
+
+    function changeQty(id, delta) {
+      const idx = cart.findIndex(c => c.id === id);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      updateCartUI();
+    }
+
+    function clearCart() {
+      cart = [];
+      document.getElementById('discountInput').value = 0;
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const list = document.getElementById('cartList');
+      if (cart.length === 0) {
+        list.innerHTML = `<div style="text-align:center; color:#9ca3af; margin-top:40px;">แตะสินค้าเพื่อเพิ่มลงบิล</div>`;
+        document.getElementById('btnCheckout').disabled = true;
+      } else {
+        document.getElementById('btnCheckout').disabled = false;
+        list.innerHTML = cart.map(item => `
+          <div class="cart-item">
+            <div style="flex:1;">
+              <div style="font-weight:600;">${item.name}</div>
+              <div style="font-size:12px; color:#6b7280;">฿${item.price.toFixed(2)} x ${item.qty}</div>
+            </div>
+            <div class="qty-controls">
+              <button class="qty-btn" onclick="changeQty('${item.id}', -1)">-</button>
+              <span style="min-width:20px; text-align:center; font-weight:600;">${item.qty}</span>
+              <button class="qty-btn" onclick="changeQty('${item.id}', 1)">+</button>
+              <span style="min-width:60px; text-align:right; font-weight:700;">฿${(item.price * item.qty).toFixed(2)}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const subTotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+      const discount = Number(document.getElementById('discountInput').value) || 0;
+      const grandTotal = Math.max(0, subTotal - discount);
+      const totalCount = cart.reduce((sum, item) => sum + item.qty, 0);
+
+      document.getElementById('subTotal').innerText = subTotal.toFixed(2);
+      document.getElementById('grandTotal').innerText = grandTotal.toFixed(2);
+      document.getElementById('mobCount').innerText = totalCount;
+      document.getElementById('mobTotal').innerText = grandTotal.toFixed(2);
+    }
+
+    async function processCheckout() {
+      if (cart.length === 0) return;
+      const btn = document.getElementById('btnCheckout');
+      btn.disabled = true;
+      btn.innerText = 'กำลังบันทึก...';
+
+      const subTotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+      const discount = Number(document.getElementById('discountInput').value) || 0;
+      const grandTotal = Math.max(0, subTotal - discount);
+      const method = document.getElementById('payMethod').value;
+      const detailText = cart.map(i => `${i.name} x${i.qty}`).join(', ') + (discount > 0 ? ` (ส่วนลด ${discount})` : '');
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'saveOrder',
+            type: 'รายรับ (ขายหน้าร้าน)',
+            detail: detailText,
+            amount: grandTotal,
+            method: method
+          })
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+          showReceipt(result.billNo, cart, discount, grandTotal, method);
+          clearCart();
+          toggleMobileCart(false);
+          loadData();
+        } else {
+          alert('เกิดข้อผิดพลาด: ' + result.message);
+        }
+      } catch (e) {
+        alert('ส่งข้อมูลไม่สำเร็จ กรุณาลองใหม่');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'ชำระเงิน';
+      }
+    }
+
+    function showReceipt(billNo, items, discount, total, method) {
+      document.getElementById('recMeta').innerText = `เลขที่: ${billNo} | ${new Date().toLocaleString('th-TH')}`;
+      document.getElementById('recItems').innerHTML = items.map(i => `
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+          <span>${i.name} x${i.qty}</span>
+          <span>${(i.price * i.qty).toFixed(2)}</span>
+        </div>
+      `).join('') + (discount > 0 ? `<div style="display:flex; justify-content:space-between; color:#ef4444;"><span>ส่วนลด</span><span>-${discount.toFixed(2)}</span></div>` : '');
+      document.getElementById('recTotal').innerHTML = `ชำระโดย: ${method}<br>ยอดสุทธิ: ฿${total.toFixed(2)}`;
+      document.getElementById('receiptModal').style.display = 'flex';
+    }
+
+    function closeReceiptModal() {
+      document.getElementById('receiptModal').style.display = 'none';
+    }
+
+    function downloadReceipt() {
+      html2canvas(document.getElementById('receiptPrintArea'), { scale: 2 }).then(canvas => {
+        const a = document.createElement('a');
+        a.download = `Receipt_${Date.now()}.png`;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      });
+    }
+
+    async function saveGeneralTx() {
+      const detail = document.getElementById('txDetail').value.trim();
+      const amount = Number(document.getElementById('txAmount').value);
+      if (!detail || amount <= 0) return alert('กรุณากรอกรายละเอียดและจำนวนเงินให้ถูกต้อง');
+
+      const btn = document.getElementById('btnSaveTx');
+      btn.disabled = true;
+      btn.innerText = 'กำลังบันทึก...';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'saveTransaction',
+            type: document.getElementById('txType').value,
+            detail: detail,
+            amount: amount,
+            method: document.getElementById('txMethod').value
+          })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          alert('✅ บันทึกรายการสำเร็จ!');
+          document.getElementById('txDetail').value = '';
+          document.getElementById('txAmount').value = '';
+          loadData();
+        }
+      } catch (e) {
+        alert('เกิดข้อผิดพลาดในการบันทึก');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'บันทึกลง Google Sheets';
+      }
+    }
+
+    function renderHistory() {
+      const box = document.getElementById('txHistoryList');
+      if (transactions.length === 0) {
+        box.innerHTML = 'ยังไม่มีประวัติรายการ';
+        return;
+      }
+      box.innerHTML = transactions.map(t => {
+        const isInc = String(t.type).includes('รายรับ');
+        return `
+          <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #f3f4f6;">
+            <div>
+              <div style="font-weight:600; color:#1f2937;">${t.detail}</div>
+              <div style="font-size:11px;">${t.date} • ${t.method}</div>
+            </div>
+            <div style="font-weight:700; color:${isInc ? '#16a34a' : '#dc2626'};">
+              ${isInc ? '+' : '-'}฿${Number(t.amount).toFixed(2)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function addNewProduct() {
+      const name = document.getElementById('newProdName').value.trim();
+      const price = Number(document.getElementById('newProdPrice').value);
+      const category = document.getElementById('newProdCat').value.trim() || 'ทั่วไป';
+      const image = document.getElementById('newProdImg').value.trim();
+
+      if (!name || price <= 0) return alert('กรุณาระบุชื่อสินค้าและราคา');
+      const btn = document.getElementById('btnAddProd');
+      btn.disabled = true;
+      btn.innerText = 'กำลังบันทึก...';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'addProduct', name, price, category, image })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          alert('✅ เพิ่มสินค้าเรียบร้อย!');
+          document.getElementById('newProdName').value = '';
+          document.getElementById('newProdPrice').value = '';
+          document.getElementById('newProdImg').value = '';
+          loadData();
+        }
+      } catch (e) {
+        alert('เพิ่มสินค้าไม่สำเร็จ');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'บันทึกสินค้าลงชีท';
+      }
+    }
+  </script>
+</body>
+</html>
