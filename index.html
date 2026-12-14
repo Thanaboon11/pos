@@ -7,13 +7,13 @@
 
   <!-- PWA & Mobile App Settings -->
   <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#388e3c">
+  <meta name="theme-color" content="#43a047">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="GreenPOS">
-  <link rel="apple-touch-icon" href="./icon.svg">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
@@ -32,26 +32,23 @@
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 
-    /* Top Header */
     header {
-      background: var(--primary); color: white; height: 56px; padding: 0 16px;
+      background: var(--primary); color: white; height: 56px; padding: 0 12px;
       display: flex; align-items: center; justify-content: space-between;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.12); z-index: 20; flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12); z-index: 20; flex-shrink: 0; gap: 8px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
-    .nav-pills { display: flex; gap: 6px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; white-space: nowrap; }
+    .nav-pills { display: flex; gap: 4px; overflow-x: auto; }
     .nav-btn {
-      background: rgba(255,255,255,0.15); border: none; color: white; padding: 7px 12px;
-      border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s;
+      background: rgba(255,255,255,0.16); border: none; color: white; padding: 6px 10px;
+      border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
     }
     .nav-btn.active { background: white; color: var(--primary-dark); }
 
-    /* Main Layout */
     .main-wrapper { flex: 1; display: flex; overflow: hidden; position: relative; }
     .view-section { display: none; width: 100%; height: 100%; }
     .view-section.active { display: flex; }
 
-    /* POS Left: Product Grid */
     .pos-left { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
     .filter-bar {
       background: var(--surface); padding: 10px 14px; display: flex; gap: 8px;
@@ -78,17 +75,14 @@
     .product-card {
       background: var(--surface); border-radius: 10px; overflow: hidden;
       box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; transition: transform 0.1s;
-      display: flex; flex-direction: column; position: relative; border: 1px solid var(--border);
+      display: flex; flex-direction: column; border: 1px solid var(--border);
     }
     .product-card:active { transform: scale(0.97); }
-    .product-img {
-      width: 100%; height: 105px; object-fit: cover; background: #e5e7eb;
-    }
+    .product-img { width: 100%; height: 105px; object-fit: cover; background: #e5e7eb; }
     .product-info { padding: 8px; text-align: center; background: white; }
     .product-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .product-price { font-size: 13px; font-weight: 700; color: var(--primary-dark); margin-top: 2px; }
 
-    /* POS Right: Ticket / Cart */
     .pos-right {
       width: 340px; background: var(--surface); border-left: 1px solid var(--border);
       display: flex; flex-direction: column; flex-shrink: 0;
@@ -108,36 +102,38 @@
       width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--border);
       background: #f9fafb; font-weight: bold; cursor: pointer;
     }
-    .ticket-summary {
-      padding: 12px 16px; background: #f9fafb; border-top: 1px solid var(--border);
-    }
+    .ticket-summary { padding: 12px 16px; background: #f9fafb; border-top: 1px solid var(--border); }
     .sum-row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; color: var(--muted); }
     .sum-total { display: flex; justify-content: space-between; font-size: 19px; font-weight: 800; color: var(--text); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
     .checkout-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; padding: 12px; background: white; border-top: 1px solid var(--border); }
-    .btn-hold { background: #e8f5e9; color: var(--primary-dark); border: 1px solid var(--primary); border-radius: 8px; padding: 12px; font-weight: 700; cursor: pointer; }
     .btn-pay { background: var(--primary); color: white; border: none; border-radius: 8px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
     .btn-pay:disabled { background: #9ca3af; }
 
-    /* Mobile Cart Bar */
     .mobile-cart-bar {
       display: none; background: var(--primary); color: white; padding: 12px 16px;
       justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer;
     }
 
-    /* Other Tabs (Finance & Manage) */
-    .page-container { max-width: 600px; width: 100%; margin: 0 auto; padding: 16px; overflow-y: auto; }
+    .page-container { max-width: 640px; width: 100%; margin: 0 auto; padding: 16px; overflow-y: auto; }
     .card { background: white; border-radius: 12px; padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 16px; }
     .form-group { margin-bottom: 12px; }
     .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
     .form-group input, .form-group select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; }
     .btn-full { width: 100%; background: var(--primary); color: white; border: none; padding: 12px; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; }
 
-    /* Modal / Receipt */
+    .item-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .btn-del-row { background: #fee2e2; color: var(--danger); border: none; border-radius: 8px; width: 40px; cursor: pointer; font-weight: bold; }
+    .btn-add-row { background: var(--primary-light); color: var(--primary-dark); border: 1px dashed var(--primary); border-radius: 8px; padding: 8px; width: 100%; font-weight: 600; cursor: pointer; }
+
+    .tx-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
+    .tx-actions { display: flex; gap: 4px; }
+    .mini-btn { border: none; border-radius: 6px; padding: 4px 8px; font-size: 12px; cursor: pointer; font-weight: 600; }
+
     .modal-overlay {
       position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none;
       align-items: center; justify-content: center; z-index: 50; padding: 16px;
     }
-    .modal-box { background: white; border-radius: 14px; max-width: 380px; width: 100%; padding: 20px; max-height: 90vh; overflow-y: auto; }
+    .modal-box { background: white; border-radius: 14px; max-width: 390px; width: 100%; padding: 20px; max-height: 90vh; overflow-y: auto; }
     .receipt-paper { background: #fff; padding: 16px; border: 1px dashed #9ca3af; font-family: monospace; }
 
     @media (max-width: 768px) {
@@ -156,18 +152,19 @@
 
   <header>
     <div class="brand">
-      <img src="./icon.svg" width="28" height="28" alt="logo" style="border-radius:6px;">
+      <img src="./icon-192.png" width="28" height="28" alt="GreenPOS" style="border-radius:6px;">
       <span>GreenPOS</span>
     </div>
     <div class="nav-pills">
       <button class="nav-btn active" onclick="switchView('pos', this)">🛒 ขายหน้าร้าน</button>
       <button class="nav-btn" onclick="switchView('finance', this)">💰 รายรับ-จ่าย</button>
+      <button class="nav-btn" onclick="switchView('split', this)">🧾 หารบิล</button>
       <button class="nav-btn" onclick="switchView('manage', this)">📦 เพิ่มสินค้า</button>
     </div>
   </header>
 
   <div class="main-wrapper">
-    <!-- 1. หน้าขายหน้าร้าน (POS) -->
+    <!-- 1. หน้าขายหน้าร้าน -->
     <div id="view-pos" class="view-section active">
       <div class="pos-left">
         <div class="filter-bar" id="categoryBar">
@@ -201,7 +198,7 @@
           <div class="sum-row"><span>ยอดรวมย่อย</span><span>฿<span id="subTotal">0.00</span></span></div>
           <div class="sum-row">
             <span>ส่วนลด (บาท)</span>
-            <input type="number" id="discountInput" value="0" min="0" style="width:70px; text-align:right; padding:2px 6px; border:1px solid #d1d5db; border-radius:4px;" oninput="updateCartUI()">
+            <input type="number" id="discountInput" value="0" min="0" style="width:76px; text-align:right; padding:2px 6px; border:1px solid #d1d5db; border-radius:4px;" oninput="updateCartUI()">
           </div>
           <div class="sum-total"><span>รวมทั้งหมด</span><span style="color:var(--primary-dark);">฿<span id="grandTotal">0.00</span></span></div>
         </div>
@@ -215,7 +212,7 @@
       </div>
     </div>
 
-    <!-- 2. หน้าบันทึกรายรับ-รายจ่ายทั่วไป & ประวัติ -->
+    <!-- 2. หน้ารายรับ-รายจ่าย + แก้ไข/ลบ -->
     <div id="view-finance" class="view-section">
       <div class="page-container">
         <div class="card">
@@ -229,11 +226,12 @@
           </div>
           <div class="form-group">
             <label>รายละเอียดรายการ</label>
-            <input type="text" id="txDetail" placeholder="เช่น ซื้อเนื้อหมู, ค่าน้ำแข็ง, ค่าไฟ">
+            <input type="text" id="txDetail" list="txHistorySuggestions" placeholder="เช่น ซื้อเนื้อหมู, ค่าน้ำแข็ง, ค่าไฟ">
+            <datalist id="txHistorySuggestions"></datalist>
           </div>
           <div class="form-group">
             <label>จำนวนเงิน (บาท)</label>
-            <input type="number" id="txAmount" placeholder="0.00">
+            <input type="number" id="txAmount" placeholder="0.00" step="any">
           </div>
           <div class="form-group">
             <label>บัญชี / ช่องทาง</label>
@@ -246,13 +244,53 @@
         </div>
 
         <div class="card">
-          <h3 style="margin-top:0;">📊 ประวัติรายการล่าสุด</h3>
+          <h3 style="margin-top:0;">📊 ประวัติรายการล่าสุด (แก้ไข / ลบได้)</h3>
           <div id="txHistoryList" style="font-size:13px; color:var(--muted);">กำลังโหลด...</div>
         </div>
       </div>
     </div>
 
-    <!-- 3. หน้าเพิ่มสินค้าใหม่ -->
+    <!-- 3. หน้าหารบิลออกใบเสร็จ -->
+    <div id="view-split" class="view-section">
+      <div class="page-container">
+        <div class="card">
+          <h3 style="margin-top:0;">🧾 ระบบหารบิล & ออกใบเสร็จ</h3>
+          <div id="splitItems">
+            <div class="item-row">
+              <input type="text" class="sp-name" placeholder="ชื่อรายการ" style="flex:2; padding:10px; border:1px solid var(--border); border-radius:8px;">
+              <input type="number" class="sp-cost" placeholder="ราคา" step="any" style="flex:1; padding:10px; border:1px solid var(--border); border-radius:8px;">
+              <button class="btn-del-row" onclick="removeSplitRow(this)">×</button>
+            </div>
+          </div>
+          <button class="btn-add-row" onclick="addSplitRow()">+ เพิ่มรายการ</button>
+
+          <div class="form-group" style="margin-top:12px;">
+            <label>จำนวนคนที่หาร (คน)</label>
+            <input type="number" id="spPeople" value="2" min="1">
+          </div>
+          <button class="btn-full" onclick="calcSplitBill()">คำนวณ & ออกใบเสร็จ</button>
+
+          <div id="splitReceiptBox" style="display:none; margin-top:16px;">
+            <div class="receipt-paper" id="splitPrintArea">
+              <div style="text-align:center; font-weight:bold; font-size:15px;">ใบเสร็จสรุปยอดหาร</div>
+              <div id="spDate" style="text-align:center; font-size:11px; color:#666; margin-bottom:8px;"></div>
+              <hr style="border:none; border-top:1px dashed #999;">
+              <div id="spList" style="font-size:13px; margin:8px 0;"></div>
+              <hr style="border:none; border-top:1px dashed #999;">
+              <div style="text-align:center; font-weight:bold; font-size:16px; color:#2e7d32;">
+                เฉลี่ยคนละ: ฿<span id="spPerPerson">0.00</span>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+              <button class="btn-full" style="background:#374151;" onclick="downloadElementAsImage('splitPrintArea', 'SplitReceipt')">📷 บันทึกรูป</button>
+              <button class="btn-full" id="btnSaveSplit" onclick="saveSplitToSheet()">📥 บันทึกลงชีต</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. หน้าเพิ่มสินค้าใหม่ -->
     <div id="view-manage" class="view-section">
       <div class="page-container">
         <div class="card">
@@ -263,7 +301,7 @@
           </div>
           <div class="form-group">
             <label>ราคาขาย (บาท)</label>
-            <input type="number" id="newProdPrice" placeholder="60">
+            <input type="number" id="newProdPrice" placeholder="60" step="any">
           </div>
           <div class="form-group">
             <label>หมวดหมู่</label>
@@ -279,7 +317,7 @@
     </div>
   </div>
 
-  <!-- Modal ใบเสร็จ -->
+  <!-- Modal ใบเสร็จขายหน้าร้าน -->
   <div class="modal-overlay" id="receiptModal">
     <div class="modal-box">
       <div class="receipt-paper" id="receiptPrintArea">
@@ -292,22 +330,53 @@
         <div style="text-align:center; font-size:11px; margin-top:12px; color:#666;">ขอบคุณที่ใช้บริการ 🙏</div>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
-        <button class="btn-full" style="background:#374151;" onclick="downloadReceipt()">📷 บันทึกรูปบิล</button>
+        <button class="btn-full" style="background:#374151;" onclick="downloadElementAsImage('receiptPrintArea', 'Receipt')">📷 บันทึกรูปบิล</button>
         <button class="btn-full" onclick="closeReceiptModal()">เสร็จสิ้น</button>
       </div>
     </div>
   </div>
 
+  <!-- Modal แก้ไขรายการ -->
+  <div class="modal-overlay" id="editTxModal">
+    <div class="modal-box">
+      <h3 style="margin-top:0;">✏️ แก้ไขรายการ</h3>
+      <input type="hidden" id="editRowIndex">
+      <div class="form-group">
+        <label>ประเภท</label>
+        <select id="editType">
+          <option value="รายรับ (ขายหน้าร้าน)">รายรับ (ขายหน้าร้าน)</option>
+          <option value="รายรับ (อื่นๆ)">รายรับ (อื่นๆ)</option>
+          <option value="รายจ่าย (ต้นทุน/ค่าใช้จ่าย)">รายจ่าย (ต้นทุน/ค่าใช้จ่าย)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>รายละเอียดรายการ</label>
+        <input type="text" id="editDetail">
+      </div>
+      <div class="form-group">
+        <label>จำนวนเงิน (บาท)</label>
+        <input type="number" id="editAmount" step="any">
+      </div>
+      <div class="form-group">
+        <label>ช่องทางชำระ/บัญชี</label>
+        <input type="text" id="editMethod">
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+        <button class="btn-full" style="background:#9ca3af;" onclick="closeEditModal()">ยกเลิก</button>
+        <button class="btn-full" id="btnUpdateTx" onclick="submitEditTx()">บันทึกการแก้ไข</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    // เชื่อมต่อกับ Google Apps Script Web App URL ของคุณ
     const API_URL = "https://script.google.com/macros/s/AKfycbyQXWfai9WVWhHfOG-RCd1na-aorTIaH606A318iXgQHseXHN8QGRnUf8t4Sgrbl2J1_g/exec";
 
     let products = [];
     let transactions = [];
     let cart = [];
     let selectedCategory = 'ทั้งหมด';
+    let splitCache = { items: [], total: 0, people: 1, perPerson: 0 };
 
-    // ลงทะเบียน Service Worker สำหรับติดตั้งแอป (PWA)
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW:', err));
     }
@@ -320,10 +389,11 @@
         const data = await res.json();
         if (data.status === 'success') {
           products = data.products || [];
-          transactions = data.transactions || [];
+          transactions = data.transactions || data.records || [];
           renderCategories();
           renderProducts();
           renderHistory();
+          updateSuggestions();
         }
       } catch (e) {
         document.getElementById('productGrid').innerHTML = `<div style="grid-column:1/-1;text-align:center;color:red;padding:20px;">ไม่สามารถเชื่อมต่อ Google Sheets ได้ กรุณาตรวจสอบการ Deploy</div>`;
@@ -334,7 +404,7 @@
       document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
       document.getElementById('view-' + viewName).classList.add('active');
-      btn.classList.add('active');
+      if (btn) btn.classList.add('active');
     }
 
     function toggleMobileCart(show) {
@@ -347,7 +417,7 @@
       const cats = ['ทั้งหมด', ...new Set(products.map(p => p.category))];
       const bar = document.getElementById('categoryBar');
       bar.innerHTML = cats.map(c => `
-        <button class="cat-chip ${c === selectedCategory ? 'active' : ''}" onclick="filterCategory('${c}', this)">${c}</button>
+        <button class="cat-chip ${c === selectedCategory ? 'active' : ''}" onclick="filterCategory('${c.replace(/'/g, "\\'")}', this)">${c}</button>
       `).join('');
     }
 
@@ -499,10 +569,10 @@
       document.getElementById('receiptModal').style.display = 'none';
     }
 
-    function downloadReceipt() {
-      html2canvas(document.getElementById('receiptPrintArea'), { scale: 2 }).then(canvas => {
+    function downloadElementAsImage(elementId, prefix) {
+      html2canvas(document.getElementById(elementId), { scale: 2 }).then(canvas => {
         const a = document.createElement('a');
-        a.download = `Receipt_${Date.now()}.png`;
+        a.download = `${prefix}_${Date.now()}.png`;
         a.href = canvas.toDataURL('image/png');
         a.click();
       });
@@ -543,26 +613,170 @@
       }
     }
 
+    function updateSuggestions() {
+      const uniqueNames = [...new Set(transactions.map(t => t.detail).filter(Boolean))];
+      document.getElementById('txHistorySuggestions').innerHTML =
+        uniqueNames.map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
+    }
+
     function renderHistory() {
       const box = document.getElementById('txHistoryList');
       if (transactions.length === 0) {
         box.innerHTML = 'ยังไม่มีประวัติรายการ';
         return;
       }
-      box.innerHTML = transactions.map(t => {
+      box.innerHTML = transactions.map((t, idx) => {
         const isInc = String(t.type).includes('รายรับ');
         return `
-          <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #f3f4f6;">
-            <div>
-              <div style="font-weight:600; color:#1f2937;">${t.detail}</div>
-              <div style="font-size:11px;">${t.date} • ${t.method}</div>
+          <div class="tx-item">
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:600; color:#1f2937; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${t.detail}</div>
+              <div style="font-size:11px;">${t.date} • ${t.method || '-'}</div>
             </div>
-            <div style="font-weight:700; color:${isInc ? '#16a34a' : '#dc2626'};">
+            <div style="font-weight:700; color:${isInc ? '#16a34a' : '#dc2626'}; white-space:nowrap;">
               ${isInc ? '+' : '-'}฿${Number(t.amount).toFixed(2)}
+            </div>
+            <div class="tx-actions">
+              <button class="mini-btn" style="background:#e0f2fe; color:#0369a1;" onclick="openEditModal(${idx})">แก้ไข</button>
+              <button class="mini-btn" style="background:#fee2e2; color:#b91c1c;" onclick="deleteTx(${t.rowIndex})">ลบ</button>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    function openEditModal(idx) {
+      const t = transactions[idx];
+      if (!t || !t.rowIndex) return;
+      document.getElementById('editRowIndex').value = t.rowIndex;
+      document.getElementById('editType').value = t.type;
+      document.getElementById('editDetail').value = t.detail;
+      document.getElementById('editAmount').value = t.amount;
+      document.getElementById('editMethod').value = t.method || 'เงินสด';
+      document.getElementById('editTxModal').style.display = 'flex';
+    }
+
+    function closeEditModal() {
+      document.getElementById('editTxModal').style.display = 'none';
+    }
+
+    async function submitEditTx() {
+      const rowIndex = Number(document.getElementById('editRowIndex').value);
+      const detail = document.getElementById('editDetail').value.trim();
+      const amount = Number(document.getElementById('editAmount').value);
+      if (!rowIndex || !detail || amount <= 0) return alert('กรอกข้อมูลให้ครบถ้วน');
+
+      const btn = document.getElementById('btnUpdateTx');
+      btn.disabled = true;
+      btn.innerText = 'กำลังบันทึก...';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'edit',
+            rowIndex: rowIndex,
+            type: document.getElementById('editType').value,
+            detail: detail,
+            amount: amount,
+            method: document.getElementById('editMethod').value
+          })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          closeEditModal();
+          loadData();
+        }
+      } catch (e) {
+        alert('แก้ไขไม่สำเร็จ');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'บันทึกการแก้ไข';
+      }
+    }
+
+    async function deleteTx(rowIndex) {
+      if (!rowIndex) return;
+      if (!confirm('ยืนยันการลบรายการนี้ออกจาก Google Sheets?')) return;
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'delete', rowIndex: Number(rowIndex) })
+        });
+        const data = await res.json();
+        if (data.status === 'success') loadData();
+      } catch (e) {
+        alert('ลบรายการไม่สำเร็จ');
+      }
+    }
+
+    function addSplitRow() {
+      const row = document.createElement('div');
+      row.className = 'item-row';
+      row.innerHTML = `
+        <input type="text" class="sp-name" placeholder="ชื่อรายการ" style="flex:2; padding:10px; border:1px solid var(--border); border-radius:8px;">
+        <input type="number" class="sp-cost" placeholder="ราคา" step="any" style="flex:1; padding:10px; border:1px solid var(--border); border-radius:8px;">
+        <button class="btn-del-row" onclick="removeSplitRow(this)">×</button>
+      `;
+      document.getElementById('splitItems').appendChild(row);
+    }
+
+    function removeSplitRow(btn) {
+      if (document.querySelectorAll('.item-row').length > 1) btn.parentElement.remove();
+      else alert('ต้องมีอย่างน้อย 1 รายการ');
+    }
+
+    function calcSplitBill() {
+      const names = document.querySelectorAll('.sp-name');
+      const costs = document.querySelectorAll('.sp-cost');
+      const people = Math.max(1, parseInt(document.getElementById('spPeople').value) || 1);
+      let total = 0;
+      let html = '';
+      const items = [];
+
+      for (let i = 0; i < names.length; i++) {
+        const n = names[i].value.trim() || `รายการที่ ${i + 1}`;
+        const c = parseFloat(costs[i].value);
+        if (!isNaN(c) && c > 0) {
+          total += c;
+          items.push({ name: n, cost: c });
+          html += `<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>${n}</span><span>฿${c.toFixed(2)}</span></div>`;
+        }
+      }
+      if (items.length === 0) return alert('กรุณากรอกรายการและราคา');
+
+      const perPerson = Number((total / people).toFixed(2));
+      splitCache = { items, total, people, perPerson };
+
+      document.getElementById('spDate').innerText = new Date().toLocaleString('th-TH');
+      document.getElementById('spList').innerHTML = html;
+      document.getElementById('spPerPerson').innerText = perPerson.toFixed(2);
+      document.getElementById('splitReceiptBox').style.display = 'block';
+    }
+
+    async function saveSplitToSheet() {
+      const btn = document.getElementById('btnSaveSplit');
+      btn.disabled = true;
+      btn.innerText = 'กำลังบันทึก...';
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'saveSplit',
+            items: splitCache.items,
+            total: splitCache.total,
+            people: splitCache.people,
+            perPerson: splitCache.perPerson
+          })
+        });
+        const data = await res.json();
+        if (data.status === 'success') alert('✅ บันทึกลงชีต Splits แล้ว!');
+      } catch (e) {
+        alert('บันทึกข้อมูลหารบิลไม่สำเร็จ');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = '📥 บันทึกลงชีต';
+      }
     }
 
     async function addNewProduct() {
