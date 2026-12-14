@@ -1,4 +1,4 @@
-const CACHE_NAME = 'greenpos-v3';
+const CACHE_NAME = 'greenpos-v4';
 self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
