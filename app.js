@@ -234,5 +234,8 @@ $('share').onclick=async()=>{if(!lastReceipt)return;try{const blob=await receipt
 $('shop').value=cfg.shop;$('footer').value=cfg.footer;$('endpoint').value=cfg.endpoint;
 $('saveSettings').onclick=()=>{cfg={shop:$('shop').value.trim()||'ร้านของฉัน',footer:$('footer').value,endpoint:$('endpoint').value.trim()};localStorage.setItem('pos_cfg',JSON.stringify(cfg));$('settingStatus').textContent='บันทึกการตั้งค่าแล้ว';syncAll(true)};
 $('syncNow').onclick=()=>syncAll(true);
-render();renderCatalog();renderSplit();renderHistory();status(cfg.endpoint?'● กำลังเชื่อม Google Sheets…':'● ยังไม่เชื่อม Google Sheets');if(cfg.endpoint)setTimeout(()=>syncAll(true),700);
+render();renderCatalog();renderSplit();renderHistory();status(cfg.endpoint?'● เชื่อม Google Sheets · ตรวจข้อมูลอัตโนมัติ':'● ยังไม่เชื่อม Google Sheets');if(cfg.endpoint)setTimeout(()=>syncAll(true),700);
+// Google Sheets ไม่สามารถ push การเปลี่ยนแปลงไปยังเบราว์เซอร์ได้เอง
+// จึงตรวจข้อมูลจากฐานกลางอัตโนมัติทุก 3 วินาทีขณะเปิดแอปอยู่
+if(cfg.endpoint)setInterval(()=>{if(document.visibilityState==='visible')syncAll(false)},3000);
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
