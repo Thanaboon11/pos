@@ -3,67 +3,306 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ระบบการเงิน & หารบิล POS</title>
-
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>ระบบบันทึกบัญชี & หารบิล</title>
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2845/2845688.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0284c7">
 
+  <!-- ไลบรารีสำหรับสร้างรูปใบเสร็จ และ QR Code -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <style>
     :root {
       --primary: #0284c7;
-      --success: #16a34a;
+      --success: #059669;
       --danger: #dc2626;
       --bg: #f1f5f9;
       --card: #ffffff;
       --text: #0f172a;
       --subtext: #64748b;
+      --border: #cbd5e1;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Prompt", "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background: var(--bg); margin: 0; padding: 12px; color: var(--text); display: flex; justify-content: center; }
-    .app-container { width: 100%; max-width: 480px; }
 
-    .nav-tabs { display: flex; background: #e2e8f0; border-radius: 12px; padding: 4px; margin-bottom: 14px; }
-    .nav-tab { flex: 1; text-align: center; padding: 10px; font-weight: bold; font-size: 14px; border-radius: 10px; cursor: pointer; color: var(--subtext); transition: 0.2s; }
-    .nav-tab.active { background: white; color: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-    .card { background: var(--card); border-radius: 18px; padding: 18px; box-shadow: 0 4px 20px rgba(0,0,0,0.04); margin-bottom: 14px; }
-    .title { font-size: 17px; font-weight: bold; margin-bottom: 14px; text-align: center; color: var(--text); }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Prompt", "Segoe UI", Roboto, sans-serif;
+    }
 
-    .form-group { margin-bottom: 12px; }
-    label { display: block; font-size: 13px; font-weight: 600; color: var(--subtext); margin-bottom: 4px; }
-    input, select { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 15px; outline: none; background: #fff; }
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 10px 12px 32px;
+      overflow-x: hidden;
+    }
 
-    .btn-toggle-group { display: flex; gap: 8px; }
-    .btn-toggle { flex: 1; padding: 10px; border: 2px solid #e2e8f0; background: white; border-radius: 10px; font-weight: bold; text-align: center; cursor: pointer; color: var(--subtext); }
+    /* แถบสลับหน้า (Sticky ด้านบน กดได้ตลอดไม่โดนบัง) */
+    .nav-tabs {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #e2e8f0;
+      border-radius: 14px;
+      padding: 5px;
+      margin-bottom: 14px;
+      width: 100%;
+    }
+    .nav-tab {
+      border: none;
+      background: transparent;
+      text-align: center;
+      padding: 10px 6px;
+      font-weight: 700;
+      font-size: 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--subtext);
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nav-tab.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .tab-content {
+      display: none;
+      width: 100%;
+    }
+    .tab-content.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+      margin-bottom: 14px;
+      width: 100%;
+      overflow: hidden;
+    }
+    .title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0 0 14px;
+      text-align: center;
+      color: var(--text);
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+      width: 100%;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--subtext);
+      margin-bottom: 4px;
+    }
+    input, select {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    /* ปุ่มเลือกหมวดหมู่ & วิธีจ่าย */
+    .btn-toggle-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      width: 100%;
+    }
+    .pay-toggle-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      width: 100%;
+    }
+    .btn-toggle {
+      padding: 10px 6px;
+      border: 2px solid #e2e8f0;
+      background: #fff;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13px;
+      text-align: center;
+      cursor: pointer;
+      color: var(--subtext);
+      width: 100%;
+      min-width: 0;
+      word-break: break-word;
+    }
     .btn-toggle.active-income { border-color: var(--success); background: #f0fdf4; color: var(--success); }
     .btn-toggle.active-expense { border-color: var(--danger); background: #fef2f2; color: var(--danger); }
+    .btn-toggle.active-pay { border-color: var(--primary); background: #e0f2fe; color: var(--primary); }
 
-    .btn-submit { width: 100%; background: var(--primary); color: white; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
-    .btn-submit:disabled { background: #94a3b8; }
+    /* แถวรายการหารบิล (ป้องกันปุ่มลบและช่องราคาเลยขอบ) */
+    .item-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 38px;
+      gap: 6px;
+      margin-bottom: 8px;
+      width: 100%;
+      align-items: center;
+    }
+    .btn-del {
+      background: #fee2e2;
+      color: var(--danger);
+      border: none;
+      border-radius: 10px;
+      width: 38px;
+      height: 42px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
 
-    .item-row { display: flex; gap: 8px; margin-bottom: 8px; }
-    .btn-del { background: #fee2e2; color: var(--danger); border: none; border-radius: 8px; width: 40px; cursor: pointer; font-weight: bold; font-size: 16px; }
-    .btn-add { background: #f8fafc; color: var(--primary); border: 1px dashed var(--primary); border-radius: 10px; padding: 10px; width: 100%; font-weight: bold; cursor: pointer; }
+    .btn-add {
+      background: #f8fafc;
+      color: var(--primary);
+      border: 1px dashed var(--primary);
+      border-radius: 10px;
+      padding: 10px;
+      width: 100%;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-submit {
+      width: 100%;
+      max-width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 13px 10px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      display: block;
+      text-align: center;
+    }
+    .btn-submit:disabled {
+      background: #94a3b8;
+    }
 
-    #receipt { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; margin-top: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
-    .r-head { text-align: center; border-bottom: 1px dashed #cbd5e1; padding-bottom: 10px; margin-bottom: 10px; }
-    .r-item { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
-    .r-split { background: #ecfdf5; border-radius: 12px; padding: 12px; text-align: center; margin-top: 12px; color: var(--success); }
+    /* กล่องตั้งค่าการรับเงิน */
+    .pay-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+      width: 100%;
+    }
+
+    /* ใบเสร็จ */
+    #receipt {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 18px;
+      margin-top: 14px;
+      width: 100%;
+      overflow: hidden;
+    }
+    .r-head {
+      text-align: center;
+      border-bottom: 1px dashed #94a3b8;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+    .r-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14px;
+      margin-bottom: 6px;
+      word-break: break-word;
+    }
+    .r-split {
+      background: #ecfdf5;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      margin-top: 12px;
+      color: var(--success);
+    }
+    .r-pay-area {
+      border-top: 1px dashed #94a3b8;
+      margin-top: 14px;
+      padding-top: 12px;
+      text-align: center;
+      font-size: 13px;
+      color: #334155;
+    }
+    #qrcode-box {
+      display: flex;
+      justify-content: center;
+      margin: 10px auto 6px;
+      width: fit-content;
+      padding: 8px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+    }
+    #qrcode-box img, #qrcode-box canvas {
+      display: block;
+      max-width: 160px !important;
+      height: auto !important;
+    }
+    .r-pay-detail {
+      font-size: 13px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
   </style>
 </head>
 <body>
   <div class="app-container">
+    <!-- แถบเมนูสลับหน้า -->
     <div class="nav-tabs">
-      <div class="nav-tab active" onclick="switchTab('tab-record')">📝 บันทึกบัญชี</div>
-      <div class="nav-tab" onclick="switchTab('tab-split')">🧾 หารบิล & สลิป</div>
+      <button type="button" id="nav-record" class="nav-tab active" onclick="switchTab('tab-record')">📝 บันทึกบัญชี</button>
+      <button type="button" id="nav-split" class="nav-tab" onclick="switchTab('tab-split')">🧾 หารบิล & สลิป</button>
     </div>
 
-    <!-- แท็บ 1: บันทึกบัญชีรายรับ-รายจ่าย -->
-    <div id="tab-record" class="tab-content">
+    <!-- แท็บ 1: บันทึกรายรับ-รายจ่าย -->
+    <div id="tab-record" class="tab-content active">
       <div class="card">
         <div class="title">บันทึกรายรับ-รายจ่าย</div>
 
@@ -75,8 +314,8 @@
         <div class="form-group">
           <label>หมวดหมู่</label>
           <div class="btn-toggle-group">
-            <div id="btn-inc" class="btn-toggle" onclick="setCategory('รายรับ')">🟢 รายรับ</div>
-            <div id="btn-exp" class="btn-toggle active-expense" onclick="setCategory('รายจ่าย')">🔴 รายจ่าย</div>
+            <button type="button" id="btn-inc" class="btn-toggle" onclick="setCategory('รายรับ')">🟢 รายรับ</button>
+            <button type="button" id="btn-exp" class="btn-toggle active-expense" onclick="setCategory('รายจ่าย')">🔴 รายจ่าย</button>
           </div>
         </div>
 
@@ -99,7 +338,7 @@
 
         <div class="form-group">
           <label>จำนวนเงิน (บาท)</label>
-          <input type="number" id="itemAmount" placeholder="0.00" step="any">
+          <input type="number" id="itemAmount" placeholder="0.00" step="any" inputmode="decimal">
         </div>
 
         <div class="form-group">
@@ -107,49 +346,88 @@
           <input type="date" id="itemDate">
         </div>
 
-        <button id="btnSaveTx" class="btn-submit" onclick="submitTransaction()">บันทึกรายการ</button>
+        <button type="button" id="btnSaveTx" class="btn-submit" onclick="submitTransaction()">บันทึกรายการ</button>
       </div>
     </div>
 
-    <!-- แท็บ 2: หารบิล & ออกใบเสร็จ -->
-    <div id="tab-split" class="tab-content" style="display: none;">
+    <!-- แท็บ 2: หารบิล & สลิป + ช่องทางจ่ายเงิน / QR Code -->
+    <div id="tab-split" class="tab-content">
       <div class="card">
         <div class="title">ระบบหารบิล & ออกใบเสร็จ</div>
 
-        <div id="splitItems">
-          <div class="item-row">
-            <input type="text" class="sp-name" placeholder="ชื่อรายการ (เช่น ข้าว)">
-            <input type="number" class="sp-cost" placeholder="ราคา" step="any">
-            <button class="btn-del" onclick="removeSplitRow(this)">×</button>
+        <div class="form-group">
+          <label>รายการที่หาร</label>
+          <div id="splitItems">
+            <div class="item-row">
+              <input type="text" class="sp-name" placeholder="ชื่อรายการ">
+              <input type="number" class="sp-cost" placeholder="ราคา" step="any" inputmode="decimal">
+              <button type="button" class="btn-del" onclick="removeSplitRow(this)">×</button>
+            </div>
+          </div>
+          <button type="button" class="btn-add" onclick="addSplitRow()">+ เพิ่มรายการย่อย</button>
+        </div>
+
+        <div class="form-group">
+          <label>จำนวนคนที่หาร (คน)</label>
+          <input type="number" id="spPeople" value="2" min="1" inputmode="numeric">
+        </div>
+
+        <!-- ส่วนเลือกวิธีจ่ายเงิน & ใส่เลขบัญชี / พร้อมเพย์ -->
+        <div class="pay-box">
+          <label style="margin-bottom:8px;">เลือกวิธีให้เพื่อนชำระเงิน</label>
+          <div class="pay-toggle-group">
+            <button type="button" id="pay-promptpay" class="btn-toggle active-pay" onclick="setPayMethod('promptpay')">พร้อมเพย์ QR</button>
+            <button type="button" id="pay-bank" class="btn-toggle" onclick="setPayMethod('bank')">โอนบัญชี</button>
+            <button type="button" id="pay-cash" class="btn-toggle" onclick="setPayMethod('cash')">เงินสด</button>
+          </div>
+
+          <div id="field-promptpay" style="margin-top:10px;">
+            <label>เบอร์โทร / เลขพร้อมเพย์ (10 หรือ 13 หลัก)</label>
+            <input type="tel" id="ppNumber" placeholder="เช่น 0812345678" oninput="savePayPrefs()">
+          </div>
+
+          <div id="field-bank" style="margin-top:10px; display:none;">
+            <label>ธนาคาร</label>
+            <input type="text" id="bankName" placeholder="เช่น กสิกรไทย, กรุงไทย, ไทยพาณิชย์" oninput="savePayPrefs()" style="margin-bottom:8px;">
+            <label>เลขที่บัญชี</label>
+            <input type="tel" id="bankAccNo" placeholder="เช่น 123-4-56789-0" oninput="savePayPrefs()">
+          </div>
+
+          <div id="field-accname" style="margin-top:10px;">
+            <label>ชื่อบัญชี / ผู้รับเงิน</label>
+            <input type="text" id="payAccName" placeholder="ชื่อ-นามสกุล หรือชื่อเล่น" oninput="savePayPrefs()">
           </div>
         </div>
-        <button class="btn-add" onclick="addSplitRow()">+ เพิ่มรายการย่อย</button>
 
-        <div class="form-group" style="margin-top: 14px;">
-          <label>จำนวนคนที่หาร (คน)</label>
-          <input type="number" id="spPeople" value="2" min="1">
-        </div>
+        <button type="button" class="btn-submit" style="background:var(--success); margin-top:14px;" onclick="calcSplitBill()">คำนวณ & สร้างใบเสร็จ</button>
 
-        <button class="btn-submit" style="background:#059669;" onclick="calcSplitBill()">คำนวณ & สรุปยอดบิล</button>
-
+        <!-- พื้นที่ใบเสร็จ -->
         <div id="receiptContainer" style="display:none;">
           <div id="receipt">
             <div class="r-head">
-              <div style="font-weight:bold;font-size:16px;">🧾 ใบเสร็จสรุปยอดหารบิล</div>
+              <div style="font-weight:700;font-size:16px;">🧾 ใบเสร็จสรุปยอดหารบิล</div>
               <div id="r-date" style="font-size:12px;color:#64748b;margin-top:2px;"></div>
             </div>
             <div id="r-list"></div>
-            <div style="border-top:1px dashed #cbd5e1;padding-top:8px;margin-top:8px;display:flex;justify-content:space-between;font-weight:bold;">
+            <div style="border-top:1px dashed #94a3b8;padding-top:8px;margin-top:8px;display:flex;justify-content:space-between;font-weight:700;font-size:14px;">
               <span>ยอดรวมทั้งหมด:</span>
               <span id="r-total">0.00 บ.</span>
             </div>
             <div class="r-split">
               <div style="font-size:13px;">จำนวน <span id="r-count">0</span> คน ตกเฉลี่ยคนละ</div>
-              <div style="font-size:24px;font-weight:bold;"><span id="r-per">0.00</span> บ.</div>
+              <div style="font-size:24px;font-weight:800;"><span id="r-per">0.00</span> บ.</div>
+            </div>
+
+            <!-- ส่วนแสดงวิธีชำระเงิน & QR Code บนใบเสร็จ -->
+            <div id="r-pay-area" class="r-pay-area">
+              <div id="r-pay-title" style="font-weight:700;color:#0f172a;margin-bottom:4px;"></div>
+              <div id="qrcode-box"></div>
+              <div id="r-pay-detail" class="r-pay-detail"></div>
             </div>
           </div>
-          <button id="btnSaveSplitSheet" class="btn-submit" onclick="sendSplitToSheet()">📥 บันทึกลงแท็บหารบิลจริง</button>
-          <button class="btn-submit" style="background:#475569;margin-top:6px;" onclick="downloadReceiptImg()">📷 เซฟรูปภาพใบเสร็จ</button>
+
+          <button type="button" id="btnSaveSplitSheet" class="btn-submit" onclick="sendSplitToSheet()">📥 บันทึกลงแท็บหารบิลจริง</button>
+          <button type="button" class="btn-submit" style="background:#475569;" onclick="downloadReceiptImg()">📷 เซฟรูปภาพใบเสร็จ</button>
         </div>
       </div>
     </div>
@@ -157,39 +435,116 @@
 
   <script>
     let currentCategory = 'รายจ่าย';
-    let splitSummary = { items: [], total: 0, perPerson: 0, people: 1 };
+    let currentPayMethod = 'promptpay';
+    let splitSummary = { items: [], total: 0, perPerson: 0, people: 1, payInfo: '' };
 
     window.onload = function() {
       document.getElementById('itemDate').value = new Date().toISOString().split('T')[0];
-      google.script.run.withSuccessHandler(function(list) {
-        let sel = document.getElementById('accSelect');
-        sel.innerHTML = '';
-        list.forEach(acc => {
-          let opt = document.createElement('option');
-          opt.value = acc;
-          opt.innerText = acc;
-          sel.appendChild(opt);
-        });
-      }).getAccountList();
+      loadPayPrefs();
+      loadAccounts();
     };
 
+    function loadAccounts() {
+      google.script.run
+        .withSuccessHandler(function(list) {
+          const sel = document.getElementById('accSelect');
+          sel.innerHTML = '';
+          if (!list || list.length === 0) {
+            sel.innerHTML = '<option value="">ไม่พบแท็บบัญชี</option>';
+            return;
+          }
+          list.forEach(acc => {
+            const opt = document.createElement('option');
+            opt.value = acc;
+            opt.innerText = acc;
+            sel.appendChild(opt);
+          });
+        })
+        .withFailureHandler(function() {
+          document.getElementById('accSelect').innerHTML = '<option value="">โหลดบัญชีไม่สำเร็จ</option>';
+        })
+        .getAccountList();
+    }
+
     function switchTab(tabId) {
-      document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
-      document.getElementById(tabId).style.display = 'block';
-      if(tabId === 'tab-record') document.querySelectorAll('.nav-tab')[0].classList.add('active');
-      else document.querySelectorAll('.nav-tab')[1].classList.add('active');
+      document.getElementById(tabId).classList.add('active');
+      document.getElementById(tabId === 'tab-record' ? 'nav-record' : 'nav-split').classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function setCategory(cat) {
       currentCategory = cat;
-      if (cat === 'รายรับ') {
-        document.getElementById('btn-inc').className = 'btn-toggle active-income';
-        document.getElementById('btn-exp').className = 'btn-toggle';
-      } else {
-        document.getElementById('btn-inc').className = 'btn-toggle';
-        document.getElementById('btn-exp').className = 'btn-toggle active-expense';
+      document.getElementById('btn-inc').className = 'btn-toggle' + (cat === 'รายรับ' ? ' active-income' : '');
+      document.getElementById('btn-exp').className = 'btn-toggle' + (cat === 'รายจ่าย' ? ' active-expense' : '');
+    }
+
+    function setPayMethod(method) {
+      currentPayMethod = method;
+      document.getElementById('pay-promptpay').className = 'btn-toggle' + (method === 'promptpay' ? ' active-pay' : '');
+      document.getElementById('pay-bank').className = 'btn-toggle' + (method === 'bank' ? ' active-pay' : '');
+      document.getElementById('pay-cash').className = 'btn-toggle' + (method === 'cash' ? ' active-pay' : '');
+
+      document.getElementById('field-promptpay').style.display = (method === 'promptpay') ? 'block' : 'none';
+      document.getElementById('field-bank').style.display = (method === 'bank') ? 'block' : 'none';
+      document.getElementById('field-accname').style.display = (method === 'cash') ? 'none' : 'block';
+    }
+
+    function savePayPrefs() {
+      try {
+        localStorage.setItem('ppNumber', document.getElementById('ppNumber').value);
+        localStorage.setItem('bankName', document.getElementById('bankName').value);
+        localStorage.setItem('bankAccNo', document.getElementById('bankAccNo').value);
+        localStorage.setItem('payAccName', document.getElementById('payAccName').value);
+      } catch (e) {}
+    }
+
+    function loadPayPrefs() {
+      try {
+        document.getElementById('ppNumber').value = localStorage.getItem('ppNumber') || '';
+        document.getElementById('bankName').value = localStorage.getItem('bankName') || '';
+        document.getElementById('bankAccNo').value = localStorage.getItem('bankAccNo') || '';
+        document.getElementById('payAccName').value = localStorage.getItem('payAccName') || '';
+      } catch (e) {}
+    }
+
+    // สร้าง PromptPay EMVCo Payload + CRC16
+    function crc16(str) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < str.length; i++) {
+        crc ^= str.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+          crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+          crc &= 0xFFFF;
+        }
       }
+      return crc.toString(16).toUpperCase().padStart(4, '0');
+    }
+
+    function buildPromptPayPayload(target, amount) {
+      const clean = String(target || '').replace(/[^0-9]/g, '');
+      if (!clean) return '';
+      let formattedTarget = '';
+      if (clean.length === 10 && clean.startsWith('0')) {
+        formattedTarget = '0066' + clean.substring(1);
+      } else {
+        formattedTarget = clean;
+      }
+      const tagId = formattedTarget.length >= 13 && !formattedTarget.startsWith('0066') ? '02' : '01';
+      const subTarget = tagId + String(formattedTarget.length).padStart(2, '0') + formattedTarget;
+      const merchantInfo = '0016A000000677010111' + subTarget;
+      let payload =
+        '000201' +
+        '010212' +
+        '29' + String(merchantInfo.length).padStart(2, '0') + merchantInfo +
+        '5303764';
+      if (amount && Number(amount) > 0) {
+        const amtStr = Number(amount).toFixed(2);
+        payload += '54' + String(amtStr.length).padStart(2, '0') + amtStr;
+      }
+      payload += '5802TH6304';
+      return payload + crc16(payload);
     }
 
     function submitTransaction() {
@@ -201,7 +556,7 @@
         amount: document.getElementById('itemAmount').value,
         date: document.getElementById('itemDate').value
       };
-      if (!data.account || !data.amount || data.amount <= 0) {
+      if (!data.account || !data.amount || parseFloat(data.amount) <= 0) {
         alert('กรุณาเลือกบัญชีและระบุจำนวนเงิน');
         return;
       }
@@ -209,79 +564,138 @@
       btn.innerText = 'กำลังบันทึก...';
       btn.disabled = true;
 
-      google.script.run.withSuccessHandler(function(res) {
-        if(res.success) {
-          alert('✅ ' + res.message);
-          document.getElementById('itemName').value = '';
-          document.getElementById('itemAmount').value = '';
-        } else {
-          alert('❌ เกิดข้อผิดพลาด: ' + res.message);
-        }
-        btn.innerText = 'บันทึกรายการ';
-        btn.disabled = false;
-      }).saveTransactionFromApp(data);
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success) {
+            alert('✅ ' + res.message);
+            document.getElementById('itemName').value = '';
+            document.getElementById('itemAmount').value = '';
+          } else {
+            alert('❌ เกิดข้อผิดพลาด: ' + (res ? res.message : ''));
+          }
+          btn.innerText = 'บันทึกรายการ';
+          btn.disabled = false;
+        })
+        .withFailureHandler(function(err) {
+          alert('❌ เชื่อมต่อไม่ได้: ' + err);
+          btn.innerText = 'บันทึกรายการ';
+          btn.disabled = false;
+        })
+        .saveTransactionFromApp(data);
     }
 
     function addSplitRow() {
       const row = document.createElement('div');
       row.className = 'item-row';
-      row.innerHTML = '<input type="text" class="sp-name" placeholder="ชื่อรายการ"><input type="number" class="sp-cost" placeholder="ราคา" step="any"><button class="btn-del" onclick="removeSplitRow(this)">×</button>';
+      row.innerHTML = '<input type="text" class="sp-name" placeholder="ชื่อรายการ"><input type="number" class="sp-cost" placeholder="ราคา" step="any" inputmode="decimal"><button type="button" class="btn-del" onclick="removeSplitRow(this)">×</button>';
       document.getElementById('splitItems').appendChild(row);
     }
 
     function removeSplitRow(btn) {
-      if(document.querySelectorAll('.item-row').length > 1) btn.parentElement.remove();
+      if (document.querySelectorAll('.item-row').length > 1) btn.parentElement.remove();
       else alert('ต้องมีอย่างน้อย 1 รายการ');
     }
 
     function calcSplitBill() {
       const names = document.querySelectorAll('.sp-name');
       const costs = document.querySelectorAll('.sp-cost');
-      const people = parseInt(document.getElementById('spPeople').value) || 1;
+      const people = Math.max(1, parseInt(document.getElementById('spPeople').value, 10) || 1);
+
       let total = 0;
       let listHtml = '';
       splitSummary.items = [];
 
-      for(let i=0; i<names.length; i++) {
-        let n = names[i].value.trim() || ('รายการที่ ' + (i+1));
-        let c = parseFloat(costs[i].value);
-        if(!isNaN(c) && c > 0) {
+      for (let i = 0; i < names.length; i++) {
+        const n = names[i].value.trim() || ('รายการที่ ' + (i + 1));
+        const c = parseFloat(costs[i].value);
+        if (!isNaN(c) && c > 0) {
           total += c;
           splitSummary.items.push({ name: n, cost: c });
           listHtml += `<div class="r-item"><span>${n}</span><span>${c.toFixed(2)} บ.</span></div>`;
         }
       }
-      if(splitSummary.items.length === 0) { alert('กรุณากรอกรายการและราคา'); return; }
+      if (splitSummary.items.length === 0) {
+        alert('กรุณากรอกรายการและราคาอย่างน้อย 1 รายการ');
+        return;
+      }
 
+      const perPerson = Number((total / people).toFixed(2));
       splitSummary.total = total;
-      splitSummary.perPerson = (total / people).toFixed(2);
+      splitSummary.perPerson = perPerson;
       splitSummary.people = people;
 
       document.getElementById('r-date').innerText = new Date().toLocaleString('th-TH');
       document.getElementById('r-list').innerHTML = listHtml;
       document.getElementById('r-total').innerText = total.toFixed(2) + ' บ.';
       document.getElementById('r-count').innerText = people;
-      document.getElementById('r-per').innerText = splitSummary.perPerson;
+      document.getElementById('r-per').innerText = perPerson.toFixed(2);
+
+      // อัปเดตช่องทางชำระเงิน & สร้าง QR Code
+      const qrBox = document.getElementById('qrcode-box');
+      const payTitle = document.getElementById('r-pay-title');
+      const payDetail = document.getElementById('r-pay-detail');
+      const accName = document.getElementById('payAccName').value.trim();
+      qrBox.innerHTML = '';
+
+      if (currentPayMethod === 'promptpay') {
+        const pp = document.getElementById('ppNumber').value.trim();
+        const payload = buildPromptPayPayload(pp, perPerson);
+        payTitle.innerText = 'สแกนจ่ายผ่านพร้อมเพย์';
+        if (payload) {
+          qrBox.style.display = 'flex';
+          new QRCode(qrBox, { text: payload, width: 150, height: 150, correctLevel: QRCode.CorrectLevel.M });
+          payDetail.innerHTML = `พร้อมเพย์: <b>${pp}</b>` + (accName ? `<br>ชื่อบัญชี: ${accName}` : '');
+          splitSummary.payInfo = `พร้อมเพย์ ${pp}` + (accName ? ` (${accName})` : '');
+        } else {
+          qrBox.style.display = 'none';
+          payDetail.innerText = 'ยังไม่ได้ระบุเบอร์/เลขพร้อมเพย์';
+          splitSummary.payInfo = 'พร้อมเพย์ (ไม่ระบุเลข)';
+        }
+      } else if (currentPayMethod === 'bank') {
+        const bName = document.getElementById('bankName').value.trim();
+        const bNo = document.getElementById('bankAccNo').value.trim();
+        qrBox.style.display = 'none';
+        payTitle.innerText = 'โอนเงินเข้าบัญชีธนาคาร';
+        payDetail.innerHTML =
+          (bName ? `ธนาคาร: <b>${bName}</b><br>` : '') +
+          (bNo ? `เลขที่บัญชี: <b>${bNo}</b><br>` : '') +
+          (accName ? `ชื่อบัญชี: ${accName}` : '');
+        splitSummary.payInfo = `โอนบัญชี ${bName} ${bNo}` + (accName ? ` (${accName})` : '');
+      } else {
+        qrBox.style.display = 'none';
+        payTitle.innerText = 'ชำระด้วยเงินสด';
+        payDetail.innerText = 'จ่ายเงินสดตามยอดเฉลี่ยต่อคน';
+        splitSummary.payInfo = 'เงินสด';
+      }
+
       document.getElementById('receiptContainer').style.display = 'block';
+      document.getElementById('receiptContainer').scrollIntoView({ behavior: 'smooth' });
     }
 
     function sendSplitToSheet() {
       const btn = document.getElementById('btnSaveSplitSheet');
       btn.innerText = 'กำลังบันทึกลงชีต...';
       btn.disabled = true;
-      google.script.run.withSuccessHandler(function(res) {
-        if(res.success) {
-          alert('✅ ' + res.message);
-        } else {
-          alert('❌ ผิดพลาด: ' + res.message);
-        }
-        btn.innerText = '📥 บันทึกลงแท็บหารบิลจริง';
-        btn.disabled = false;
-      }).saveSplitBillToSheet(splitSummary.items, splitSummary.total, splitSummary.perPerson, splitSummary.people);
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success) {
+            alert('✅ ' + res.message);
+          } else {
+            alert('❌ ผิดพลาด: ' + (res ? res.message : ''));
+          }
+          btn.innerText = '📥 บันทึกลงแท็บหารบิลจริง';
+          btn.disabled = false;
+        })
+        .withFailureHandler(function(err) {
+          alert('❌ เชื่อมต่อชีตไม่ได้: ' + err);
+          btn.innerText = '📥 บันทึกลงแท็บหารบิลจริง';
+          btn.disabled = false;
+        })
+        .saveSplitBillToSheet(splitSummary.items, splitSummary.total, splitSummary.perPerson, splitSummary.people, splitSummary.payInfo);
     }
 
     function downloadReceiptImg() {
-      html2canvas(document.getElementById('receipt'), { scale: 3 }).then(canvas => {
+      html2canvas(document.getElementById('receipt'), { scale: 3, backgroundColor: '#ffffff', useCORS: true }).then(canvas => {
         const link = document.createElement('a');
         link.download = 'ใบเสร็จ_' + Date.now() + '.png';
         link.href = canvas.toDataURL('image/png');
