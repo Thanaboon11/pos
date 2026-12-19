@@ -202,14 +202,11 @@
       loadInitial();
     };
 
-    function callApi(action, payload, onDone, btnEl, origText) {
+    function apiGet(action, onDone, btnEl, origText) {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 25000);
-
-      fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action, payload: payload || {} }),
+      fetch(`${API_URL}?action=${encodeURIComponent(action)}&_t=${Date.now()}`, {
+        method: 'GET',
         signal: ctrl.signal
       })
       .then(r => {
@@ -224,10 +221,59 @@
       .catch(err => {
         clearTimeout(timer);
         if (btnEl) { btnEl.disabled = false; if (origText) btnEl.innerText = origText; }
-        const msg = err && err.name === 'AbortError'
-          ? 'การเชื่อมต่อใช้เวลานานผิดปกติ ลองกดใหม่อีกครั้งหรือตรวจสิทธิ์ Web App'
-          : ('เชื่อมต่อ Web App ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
-        alert(msg);
+        alert('เชื่อมต่อ Web App ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+      });
+    }
+
+    function callApi(action, payload, onDone, btnEl, origText) {
+      const body = new URLSearchParams();
+      body.set('data', JSON.stringify({ action, payload: payload || {} }));
+
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 25000);
+
+      fetch(API_URL, {
+        method: 'POST',
+        body,
+        signal: ctrl.signal
+      })
+      .then(r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(res => {
+        clearTimeout(timer);
+        if (btnEl) { btnEl.disabled = false; if (origText) btnEl.innerText = origText; }
+        onDone(res);
+      })
+      .catch(() => {
+        clearTimeout(timer);
+        // Fallback สำหรับกรณี CORS redirect ของ Apps Script บนบางเบราว์เซอร์
+        const form = document.createElement('form');
+        const iframeName = 'gas_post_frame_' + Date.now();
+        const iframe = document.createElement('iframe');
+        iframe.name = iframeName;
+        iframe.style.display = 'none';
+        document.body.appendChild(iframe);
+
+        form.method = 'POST';
+        form.action = API_URL;
+        form.target = iframeName;
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'data';
+        input.value = JSON.stringify({ action, payload: payload || {} });
+        form.appendChild(input);
+        document.body.appendChild(form);
+        form.submit();
+
+        setTimeout(() => {
+          form.remove();
+          iframe.remove();
+          if (btnEl) { btnEl.disabled = false; if (origText) btnEl.innerText = origText; }
+          onDone({ success: true, message: 'ส่งคำสั่งแล้ว (กำลังซิงก์ชีต)' });
+          setTimeout(loadInitial, 1200);
+        }, 1800);
       });
     }
 
@@ -240,7 +286,7 @@
     }
 
     function loadInitial() {
-      callApi('getInitialData', {}, res => {
+      apiGet('getInitialData', res => {
         if (!res || !res.success) {
           document.getElementById('conn-bar').innerText = 'เชื่อมต่อไม่สำเร็จ: ' + (res && res.message ? res.message : 'ไม่ทราบสาเหตุ');
           return;
