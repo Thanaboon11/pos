@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ระบบ POS ขายหน้าร้าน & บัญชี</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0284c7">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
@@ -187,34 +189,46 @@
   </div>
 
   <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwGEALN9SxYYsITke9bcFw9j3NrkFZBPs5cL4JmHqGJIq61BgApvY944Hes6tB-X3j8Jg/exec';
+
     let allMenus = [], allTx = [], cart = [], activeCat = 'ทั้งหมด', payMethod = 'promptpay', txCat = 'รายจ่าย';
     let storeSettings = { shopName:'ร้านของฉัน', promptpay:'', bankName:'', bankAccNo:'', accName:'' };
 
     window.onload = function() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
       resetTxForm();
       loadInitial();
     };
 
-    function callGas(fnName, arg, onDone, btnEl, origText) {
-      const timer = setTimeout(() => {
+    function callApi(action, payload, onDone, btnEl, origText) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 25000);
+
+      fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, payload: payload || {} }),
+        signal: ctrl.signal
+      })
+      .then(r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(res => {
+        clearTimeout(timer);
         if (btnEl) { btnEl.disabled = false; if (origText) btnEl.innerText = origText; }
-        alert('การเชื่อมต่อใช้เวลานานผิดปกติ ลองกดใหม่อีกครั้งหรือตรวจสิทธิ์ Web App');
-      }, 25000);
-
-      const runner = google.script.run
-        .withSuccessHandler(res => {
-          clearTimeout(timer);
-          if (btnEl) { btnEl.disabled = false; if (origText) btnEl.innerText = origText; }
-          onDone(res);
-        })
-        .withFailureHandler(err => {
-          clearTimeout(timer);
-          if (btnEl) { btnEl.disabled = false; if (origText) btnEl.innerText = origText; }
-          alert('เกิดข้อผิดพลาดจาก Apps Script: ' + (err && err.message ? err.message : err));
-        });
-
-      if (arguments.length >= 2 && arg !== undefined) runner[fnName](arg);
-      else runner[fnName]();
+        onDone(res);
+      })
+      .catch(err => {
+        clearTimeout(timer);
+        if (btnEl) { btnEl.disabled = false; if (origText) btnEl.innerText = origText; }
+        const msg = err && err.name === 'AbortError'
+          ? 'การเชื่อมต่อใช้เวลานานผิดปกติ ลองกดใหม่อีกครั้งหรือตรวจสิทธิ์ Web App'
+          : ('เชื่อมต่อ Web App ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+        alert(msg);
+      });
     }
 
     function switchTab(id) {
@@ -226,7 +240,7 @@
     }
 
     function loadInitial() {
-      callGas('getInitialData', undefined, res => {
+      callApi('getInitialData', {}, res => {
         if (!res || !res.success) {
           document.getElementById('conn-bar').innerText = 'เชื่อมต่อไม่สำเร็จ: ' + (res && res.message ? res.message : 'ไม่ทราบสาเหตุ');
           return;
@@ -324,7 +338,7 @@
       const snapshotCart = cart.slice();
       const btn = document.getElementById('btn-checkout');
       btn.disabled = true; btn.innerText = 'กำลังบันทึก...';
-      callGas('saveOrder', { items:snapshotCart, total, payMethodLabel:payLabel, payDetail }, res => {
+      callApi('saveOrder', { items:snapshotCart, total, payMethodLabel:payLabel, payDetail }, res => {
         if (!res || !res.success) { alert('บันทึกไม่สำเร็จ: ' + (res && res.message ? res.message : '')); return; }
         showReceiptModal(snapshotCart, total, payLabel, payDetail);
         clearCart(); loadInitial();
@@ -374,14 +388,14 @@
       };
       const btn = document.getElementById('btn-save-menu');
       btn.disabled = true; btn.innerText = 'กำลังบันทึก...';
-      callGas('upsertMenu', payload, res => {
+      callApi('upsertMenu', payload, res => {
         if (!res || !res.success) { alert('บันทึกไม่สำเร็จ: ' + (res && res.message ? res.message : '')); return; }
         resetMenuForm(); loadInitial(); alert('✅ ' + res.message);
       }, btn, 'บันทึกเมนู');
     }
     function deleteMenu(row) {
       if (!confirm('ลบเมนูนี้ใช่ไหม?')) return;
-      callGas('deleteMenuRow', row, res => { loadInitial(); alert('✅ ' + res.message); });
+      callApi('deleteMenuRow', { row }, res => { loadInitial(); alert('✅ ' + res.message); });
     }
     function renderMenuManage() {
       document.getElementById('menu-manage-list').innerHTML = allMenus.length ? allMenus.map(m =>
@@ -418,14 +432,14 @@
       };
       const btn = document.getElementById('btn-save-tx');
       btn.disabled = true; btn.innerText = 'กำลังบันทึก...';
-      callGas('upsertTransaction', payload, res => {
+      callApi('upsertTransaction', payload, res => {
         if (!res || !res.success) { alert('บันทึกไม่สำเร็จ: ' + (res && res.message ? res.message : '')); return; }
         resetTxForm(); loadInitial(); alert('✅ ' + res.message);
       }, btn, 'บันทึกรายการ');
     }
     function deleteTx(row) {
       if (!confirm('ลบรายการนี้ใช่ไหม?')) return;
-      callGas('deleteTransactionRow', row, res => { loadInitial(); alert('✅ ' + res.message); });
+      callApi('deleteTransactionRow', { row }, res => { loadInitial(); alert('✅ ' + res.message); });
     }
     function renderTxHistory() {
       document.getElementById('tx-history-list').innerHTML = allTx.length ? allTx.map(t =>
@@ -443,13 +457,13 @@
       };
       const btn = document.getElementById('btn-save-set');
       btn.disabled = true; btn.innerText = 'กำลังบันทึก...';
-      callGas('saveSettings', storeSettings, res => {
+      callApi('saveSettings', storeSettings, res => {
         document.getElementById('pos-shop-title').innerText = '🛒 ' + storeSettings.shopName;
         alert(res && res.success ? '✅ ' + res.message : '❌ บันทึกไม่สำเร็จ');
       }, btn, 'บันทึกการตั้งค่า');
     }
     function runInitSheets() {
-      callGas('initSheets', undefined, res => { alert('✅ ' + res.message); loadInitial(); });
+      callApi('initSheets', {}, res => { alert('✅ ' + res.message); loadInitial(); });
     }
   </script>
 </body>
