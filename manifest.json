@@ -1,11 +1,11 @@
-{
+ล{
   "name": "นับตัง - บันทึกรายรับรายจ่าย",
   "short_name": "นับตัง",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f7f5f2",
-  "theme_color": "#f7f5f2",
+  "theme_color": "#0284c7",
   "icons": [
     {
       "src": "icon-192.png",
