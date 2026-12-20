@@ -54,9 +54,10 @@
     .btn-dark { background:#475569; }
     .modal-bg { display:none; position:fixed; inset:0; z-index:200; background:rgba(15,23,42,0.55); padding:16px; overflow-y:auto; align-items:center; justify-content:center; }
     .modal-bg.open { display:flex; }
-    .modal-box { background:#fff; width:100%; max-width:380px; border-radius:16px; padding:16px; }
+    .modal-box { background:#fff; width:100%; max-width:390px; border-radius:16px; padding:16px; }
     #receipt-area { background:#fff; border:1px solid #cbd5e1; border-radius:12px; padding:14px; }
     #qr-container { display:flex; justify-content:center; margin:10px auto; padding:6px; border:1px solid #e2e8f0; border-radius:8px; width:fit-content; }
+    video#scan-video { width:100%; max-height:260px; background:#0f172a; border-radius:12px; object-fit:cover; }
   </style>
 </head>
 <body>
@@ -93,7 +94,10 @@
             <button type="button" class="btn-toggle" id="pay-cash" onclick="setPayMethod('cash')">เงินสด</button>
           </div>
           <button type="button" class="btn btn-success" id="btn-checkout" onclick="checkoutOrder()">คิดเงิน & ออกใบเสร็จ</button>
-          <button type="button" class="btn btn-dark" onclick="clearCart()">ล้างตะกร้า</button>
+          <div class="grid-2">
+            <button type="button" class="btn btn-warn" onclick="openScanner('sale')">📷 สแกนขาย</button>
+            <button type="button" class="btn btn-dark" onclick="clearCart()">ล้างตะกร้า</button>
+          </div>
         </div>
       </div>
     </div>
@@ -108,9 +112,12 @@
           <div class="form-group"><label>หมวดหมู่</label><input type="text" id="m-cat" placeholder="ทั่วไป"></div>
           <div class="form-group"><label>ราคา</label><input type="number" id="m-price" placeholder="0" step="any" inputmode="decimal"></div>
         </div>
-        <div class="form-group">
-          <label>สถานะ</label>
-          <select id="m-status"><option value="เปิดขาย">เปิดขาย</option><option value="ปิดชั่วคราว">ปิดชั่วคราว</option></select>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>สถานะ</label>
+            <select id="m-status"><option value="เปิดขาย">เปิดขาย</option><option value="ปิดชั่วคราว">ปิดชั่วคราว</option></select>
+          </div>
+          <div class="form-group"><label>บาร์โค้ด (เว้นได้)</label><input type="text" id="m-barcode" placeholder="สแกนหรือกรอก"></div>
         </div>
         <div class="grid-2">
           <button type="button" class="btn" id="btn-save-menu" onclick="saveMenuItem()">บันทึกเมนู</button>
@@ -124,6 +131,14 @@
     </div>
 
     <div id="tab-acc" class="tab-pane">
+      <div class="card">
+        <div class="card-title">📦 สแกนสินค้าเข้า-ออกสต็อก</div>
+        <div class="grid-2">
+          <button type="button" class="btn btn-success" onclick="openScanner('in')">📥 สแกนรับเข้า</button>
+          <button type="button" class="btn btn-danger" onclick="openScanner('out')">📤 สแกนเบิกออก</button>
+        </div>
+        <div id="stock-list" style="margin-top:10px;"></div>
+      </div>
       <div class="card">
         <div class="card-title" id="tx-form-title">บันทึกรายรับ-รายจ่าย (เติมทีหลังได้)</div>
         <input type="hidden" id="tx-row">
@@ -174,6 +189,19 @@
     </div>
   </div>
 
+  <div id="scan-modal" class="modal-bg">
+    <div class="modal-box">
+      <div class="card-title" id="scan-title">📷 สแกนบาร์โค้ด / QR</div>
+      <video id="scan-video" playsinline muted></video>
+      <div class="form-group" style="margin-top:10px;">
+        <label>หรือกรอก/วางรหัสด้วยมือ</label>
+        <input type="text" id="manual-code" placeholder="เช่น 8850001234567">
+      </div>
+      <button type="button" class="btn btn-success" onclick="handleScannedCode(document.getElementById('manual-code').value)">ยืนยันรหัส</button>
+      <button type="button" class="btn btn-dark" onclick="closeScanner()">ปิดกล้อง</button>
+    </div>
+  </div>
+
   <div id="cart-edit-modal" class="modal-bg">
     <div class="modal-box">
       <div class="card-title">📝 ใส่ราคา / รายละเอียดรายการ</div>
@@ -215,14 +243,12 @@
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbwGEALN9SxYYsITke9bcFw9j3NrkFZBPs5cL4JmHqGJIq61BgApvY944Hes6tB-X3j8Jg/exec';
 
-    let allMenus = [], allTx = [], cart = [], activeCat = 'ทั้งหมด', payMethod = 'promptpay', txCat = 'รายจ่าย';
+    let allMenus = [], allStocks = [], allTx = [], cart = [], activeCat = 'ทั้งหมด', payMethod = 'promptpay', txCat = 'รายจ่าย';
     let storeSettings = { shopName:'ร้านของฉัน', promptpay:'', bankName:'', bankAccNo:'', accName:'' };
-    let busyAction = false;
+    let busyAction = false, scanMode = 'sale', scanStream = null, scanTimer = null;
 
     window.onload = function() {
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      }
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
       resetTxForm();
       loadInitial();
     };
@@ -230,22 +256,10 @@
     function apiGet(action, onDone) {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 25000);
-      fetch(`${API_URL}?action=${encodeURIComponent(action)}&_t=${Date.now()}`, {
-        method: 'GET',
-        signal: ctrl.signal
-      })
-      .then(r => {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      })
-      .then(res => {
-        clearTimeout(timer);
-        onDone(res);
-      })
-      .catch(err => {
-        clearTimeout(timer);
-        alert('เชื่อมต่อ Web App ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
-      });
+      fetch(`${API_URL}?action=${encodeURIComponent(action)}&_t=${Date.now()}`, { method: 'GET', signal: ctrl.signal })
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(res => { clearTimeout(timer); onDone(res); })
+        .catch(() => { clearTimeout(timer); document.getElementById('conn-bar').innerText = 'เชื่อมต่อไม่สำเร็จ'; });
     }
 
     function callApi(action, payload, onDone, btnEl, origText) {
@@ -255,7 +269,6 @@
 
       const body = new URLSearchParams();
       body.set('data', JSON.stringify({ action, payload: payload || {} }));
-
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 25000);
 
@@ -266,42 +279,22 @@
         onDone(res);
       };
 
-      fetch(API_URL, {
-        method: 'POST',
-        body,
-        signal: ctrl.signal
-      })
-      .then(r => {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      })
-      .then(res => finish(res))
-      .catch(() => {
-        // Fallback แบบส่งฟอร์มซ่อนครั้งเดียว กรณี CORS redirect
-        const form = document.createElement('form');
-        const iframeName = 'gas_post_frame_' + Date.now();
-        const iframe = document.createElement('iframe');
-        iframe.name = iframeName;
-        iframe.style.display = 'none';
-        document.body.appendChild(iframe);
-
-        form.method = 'POST';
-        form.action = API_URL;
-        form.target = iframeName;
-        const input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = 'data';
-        input.value = JSON.stringify({ action, payload: payload || {} });
-        form.appendChild(input);
-        document.body.appendChild(form);
-        form.submit();
-
-        setTimeout(() => {
-          form.remove();
-          iframe.remove();
-          finish({ success: true, message: 'ดำเนินการแล้ว' });
-        }, 1600);
-      });
+      fetch(API_URL, { method: 'POST', body, signal: ctrl.signal })
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(finish)
+        .catch(() => {
+          const form = document.createElement('form');
+          const iframeName = 'gas_post_frame_' + Date.now();
+          const iframe = document.createElement('iframe');
+          iframe.name = iframeName; iframe.style.display = 'none';
+          document.body.appendChild(iframe);
+          form.method = 'POST'; form.action = API_URL; form.target = iframeName;
+          const input = document.createElement('input');
+          input.type = 'hidden'; input.name = 'data';
+          input.value = JSON.stringify({ action, payload: payload || {} });
+          form.appendChild(input); document.body.appendChild(form); form.submit();
+          setTimeout(() => { form.remove(); iframe.remove(); finish({ success: true, message: 'ดำเนินการแล้ว' }); }, 1600);
+        });
     }
 
     function switchTab(id) {
@@ -314,17 +307,13 @@
 
     function loadInitial() {
       apiGet('getInitialData', res => {
-        if (!res || !res.success) {
-          document.getElementById('conn-bar').innerText = 'เชื่อมต่อไม่สำเร็จ';
-          return;
-        }
+        if (!res || !res.success) return;
         if (res.conn) {
           document.getElementById('conn-bar').innerText = 'เชื่อมต่อชีตแล้ว: ' + res.conn.spreadsheetName;
-          document.getElementById('conn-detail').innerHTML =
-            '<b>ชื่อไฟล์:</b> ' + res.conn.spreadsheetName + '<br>' +
-            '<b>ID:</b> ' + res.conn.spreadsheetId;
+          document.getElementById('conn-detail').innerHTML = '<b>ชื่อไฟล์:</b> ' + res.conn.spreadsheetName + '<br><b>ID:</b> ' + res.conn.spreadsheetId;
         }
         allMenus = res.menus || [];
+        allStocks = res.stocks || [];
         allTx = res.transactions || [];
         storeSettings = Object.assign(storeSettings, res.settings || {});
         document.getElementById('pos-shop-title').innerText = '🛒 ' + (storeSettings.shopName || 'รายการสินค้า');
@@ -337,13 +326,10 @@
         const sel = document.getElementById('tx-account');
         const prev = sel.value;
         sel.innerHTML = '';
-        (res.accounts || ['เงินสด']).forEach(a => {
-          const opt = document.createElement('option');
-          opt.value = a; opt.innerText = a; sel.appendChild(opt);
-        });
+        (res.accounts || ['เงินสด']).forEach(a => { const opt = document.createElement('option'); opt.value = a; opt.innerText = a; sel.appendChild(opt); });
         if (prev) sel.value = prev;
 
-        renderPosMenus(); renderMenuManage(); renderTxHistory();
+        renderPosMenus(); renderMenuManage(); renderStockList(); renderTxHistory();
       });
     }
 
@@ -361,44 +347,30 @@
       const m = allMenus.find(x => String(x.id) === String(id));
       if (!m) return;
       const f = cart.find(x => String(x.id) === String(id) && !x.note);
-      if (f) f.qty++; else cart.push({ id:m.id, name:m.name, price:Number(m.price)||0, qty:1, note:'' });
+      if (f) f.qty++; else cart.push({ id:m.id, barcode:m.barcode||'', name:m.name, price:Number(m.price)||0, qty:1, note:'' });
       renderCart();
       if ((Number(m.price) || 0) === 0) {
         const idx = cart.findIndex(x => String(x.id) === String(id) && !x.note);
         if (idx >= 0) openCartEditModal(idx);
       }
     }
-    function changeQty(idx, d) {
-      if (!cart[idx]) return;
-      cart[idx].qty += d;
-      if (cart[idx].qty <= 0) cart.splice(idx, 1);
-      renderCart();
-    }
-    function updateCartPrice(idx, val) {
-      if (!cart[idx]) return;
-      cart[idx].price = Number(val) || 0;
-      updateCartTotalOnly();
-    }
+    function changeQty(idx, d) { if (!cart[idx]) return; cart[idx].qty += d; if (cart[idx].qty <= 0) cart.splice(idx, 1); renderCart(); }
+    function updateCartPrice(idx, val) { if (!cart[idx]) return; cart[idx].price = Number(val) || 0; updateCartTotalOnly(); }
     function openCartEditModal(idx) {
-      const it = cart[idx];
-      if (!it) return;
-      document.getElementById('ce-idx').value = idx;
-      document.getElementById('ce-name').value = it.name;
-      document.getElementById('ce-price').value = it.price;
-      document.getElementById('ce-qty').value = it.qty;
+      const it = cart[idx]; if (!it) return;
+      document.getElementById('ce-idx').value = idx; document.getElementById('ce-name').value = it.name;
+      document.getElementById('ce-price').value = it.price; document.getElementById('ce-qty').value = it.qty;
       document.getElementById('ce-note').value = it.note || '';
       document.getElementById('cart-edit-modal').classList.add('open');
     }
     function closeCartEditModal() { document.getElementById('cart-edit-modal').classList.remove('open'); }
     function saveCartItemDetail() {
-      const idx = Number(document.getElementById('ce-idx').value);
-      if (!cart[idx]) return;
+      const idx = Number(document.getElementById('ce-idx').value); if (!cart[idx]) return;
       cart[idx].name = document.getElementById('ce-name').value.trim() || 'รายการ';
       cart[idx].price = Number(document.getElementById('ce-price').value) || 0;
       cart[idx].qty = Math.max(1, parseInt(document.getElementById('ce-qty').value, 10) || 1);
       cart[idx].note = document.getElementById('ce-note').value.trim();
-      closeCartEditModal();
-      renderCart();
+      closeCartEditModal(); renderCart();
     }
     function clearCart() { cart = []; document.getElementById('order-note').value = ''; renderCart(); }
     function updateCartTotalOnly() {
@@ -407,11 +379,7 @@
     }
     function renderCart() {
       const el = document.getElementById('cart-list');
-      if (!cart.length) {
-        el.innerHTML = '<div style="color:var(--sub);font-size:13px;">ยังไม่มีรายการ</div>';
-        document.getElementById('cart-total').innerText = '0.00 บ.';
-        return;
-      }
+      if (!cart.length) { el.innerHTML = '<div style="color:var(--sub);font-size:13px;">ยังไม่มีรายการ</div>'; document.getElementById('cart-total').innerText = '0.00 บ.'; return; }
       el.innerHTML = cart.map((it, idx) => `
         <div class="cart-row">
           <div class="cart-top">
@@ -431,6 +399,54 @@
       updateCartTotalOnly();
     }
     function setPayMethod(m) { payMethod = m; ['promptpay','bank','cash'].forEach(x => document.getElementById('pay-'+x).className = 'btn-toggle'+(x===m?' active-pay':'')); }
+
+    async function openScanner(mode) {
+      scanMode = mode;
+      document.getElementById('manual-code').value = '';
+      document.getElementById('scan-title').innerText = mode === 'sale' ? '📷 สแกนขาย' : (mode === 'in' ? '📥 สแกนรับเข้าสต็อก' : '📤 สแกนเบิกออกสต็อก');
+      document.getElementById('scan-modal').classList.add('open');
+      const video = document.getElementById('scan-video');
+      try {
+        scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        video.srcObject = scanStream; await video.play();
+        if ('BarcodeDetector' in window) {
+          const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'qr_code', 'upc_a'] });
+          scanTimer = setInterval(async () => {
+            try { const codes = await detector.detect(video); if (codes && codes.length) handleScannedCode(codes[0].rawValue); } catch (_) {}
+          }, 350);
+        }
+      } catch (_) {}
+    }
+    function closeScanner() {
+      clearInterval(scanTimer); scanTimer = null;
+      if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+      document.getElementById('scan-modal').classList.remove('open');
+    }
+    function handleScannedCode(code) {
+      code = String(code || '').trim();
+      if (!code) return;
+      closeScanner();
+      if (scanMode === 'sale') {
+        const m = allMenus.find(x => String(x.barcode || '').trim() === code || String(x.id) === code);
+        if (m) addToCart(m.id);
+        else { cart.push({ id:'BC_'+code, barcode:code, name:'สินค้า '+code, price:0, qty:1, note:'' }); renderCart(); openCartEditModal(cart.length-1); }
+        return;
+      }
+      const m = allMenus.find(x => String(x.barcode || '').trim() === code);
+      const name = prompt('ชื่อสินค้าสำหรับบาร์โค้ด ' + code, m ? m.name : code);
+      if (name === null) return;
+      const qty = Number(prompt('จำนวน', '1')) || 1;
+      callApi('stockMove', { barcode: code, name: name || code, qty, direction: scanMode === 'in' ? 'in' : 'out' }, res => {
+        alert((res && res.success ? '✅ ' : '❌ ') + (res && res.message ? res.message : ''));
+        loadInitial();
+      });
+    }
+
+    function renderStockList() {
+      document.getElementById('stock-list').innerHTML = allStocks.length ? allStocks.map(s =>
+        `<div class="list-row"><div><b>${s.name || s.barcode}</b> <span style="color:var(--sub);font-size:12px;">(${s.barcode})</span></div><b style="color:var(--primary);">คงเหลือ ${s.qty}</b></div>`
+      ).join('') : '<div style="color:var(--sub);font-size:13px;">ยังไม่มีข้อมูลสต็อก</div>';
+    }
 
     function crc16(str) {
       let crc = 0xFFFF;
@@ -489,106 +505,72 @@
     function resetMenuForm() {
       document.getElementById('m-row').value=''; document.getElementById('m-id').value='';
       document.getElementById('m-name').value=''; document.getElementById('m-cat').value='';
-      document.getElementById('m-price').value=''; document.getElementById('m-status').value='เปิดขาย';
+      document.getElementById('m-price').value=''; document.getElementById('m-status').value='เปิดขาย'; document.getElementById('m-barcode').value='';
       document.getElementById('menu-form-title').innerText='เพิ่มเมนู (กรอกแค่ชื่อก็ได้ ใส่ทีหลังได้)';
     }
     function editMenu(row) {
       const m = allMenus.find(x=>x.row===row); if (!m) return;
       document.getElementById('m-row').value=m.row; document.getElementById('m-id').value=m.id;
       document.getElementById('m-name').value=m.name; document.getElementById('m-cat').value=m.category;
-      document.getElementById('m-price').value=m.price; document.getElementById('m-status').value=m.status;
+      document.getElementById('m-price').value=m.price; document.getElementById('m-status').value=m.status; document.getElementById('m-barcode').value=m.barcode||'';
       document.getElementById('menu-form-title').innerText='แก้ไขเมนู #' + m.row;
       window.scrollTo({top:0,behavior:'smooth'});
     }
     function saveMenuItem() {
       const payload = {
-        row: document.getElementById('m-row').value,
-        id: document.getElementById('m-id').value,
+        row: document.getElementById('m-row').value, id: document.getElementById('m-id').value,
         name: document.getElementById('m-name').value.trim() || 'เมนูใหม่',
         category: document.getElementById('m-cat').value.trim() || 'ทั่วไป',
         price: Number(document.getElementById('m-price').value) || 0,
-        status: document.getElementById('m-status').value
+        status: document.getElementById('m-status').value,
+        barcode: document.getElementById('m-barcode').value.trim()
       };
-      const btn = document.getElementById('btn-save-menu');
-      btn.innerText = 'กำลังบันทึก...';
-      callApi('upsertMenu', payload, res => {
-        if (!res || !res.success) { alert('บันทึกไม่สำเร็จ'); return; }
-        resetMenuForm(); loadInitial();
-      }, btn, 'บันทึกเมนู');
+      const btn = document.getElementById('btn-save-menu'); btn.innerText = 'กำลังบันทึก...';
+      callApi('upsertMenu', payload, res => { if (!res || !res.success) { alert('บันทึกไม่สำเร็จ'); return; } resetMenuForm(); loadInitial(); }, btn, 'บันทึกเมนู');
     }
     function deleteMenu(row, btnEl) {
-      if (busyAction) return;
-      if (!confirm('ลบเมนูนี้ใช่ไหม?')) return;
-      const prevMenus = allMenus.slice();
-      allMenus = allMenus.filter(m => m.row !== row);
+      if (busyAction || !confirm('ลบเมนูนี้ใช่ไหม?')) return;
+      const prev = allMenus.slice(); allMenus = allMenus.filter(m => m.row !== row);
       renderPosMenus(); renderMenuManage();
       if (btnEl) btnEl.innerText = 'กำลังลบ...';
-      callApi('deleteMenuRow', { row }, res => {
-        if (!res || !res.success) {
-          allMenus = prevMenus;
-          renderPosMenus(); renderMenuManage();
-          alert('ลบไม่สำเร็จ');
-          return;
-        }
-        setTimeout(loadInitial, 600);
-      }, btnEl, 'ลบ');
+      callApi('deleteMenuRow', { row }, res => { if (!res || !res.success) { allMenus = prev; renderPosMenus(); renderMenuManage(); alert('ลบไม่สำเร็จ'); return; } setTimeout(loadInitial, 600); }, btnEl, 'ลบ');
     }
     function renderMenuManage() {
       document.getElementById('menu-manage-list').innerHTML = allMenus.length ? allMenus.map(m =>
-        `<div class="list-row"><div><b>${m.name}</b> <span style="color:var(--sub);font-size:12px;">(${m.category} • ${m.status})</span><br><span style="color:var(--primary);font-weight:700;">${Number(m.price).toFixed(2)} บ.</span></div><div class="row-actions"><button type="button" class="btn btn-sm btn-warn" onclick="editMenu(${m.row})">แก้ไข</button><button type="button" class="btn btn-sm btn-danger" onclick="deleteMenu(${m.row}, this)">ลบ</button></div></div>`
+        `<div class="list-row"><div><b>${m.name}</b> <span style="color:var(--sub);font-size:12px;">(${m.category} • ${m.status}${m.barcode?' • '+m.barcode:''})</span><br><span style="color:var(--primary);font-weight:700;">${Number(m.price).toFixed(2)} บ.</span></div><div class="row-actions"><button type="button" class="btn btn-sm btn-warn" onclick="editMenu(${m.row})">แก้ไข</button><button type="button" class="btn btn-sm btn-danger" onclick="deleteMenu(${m.row}, this)">ลบ</button></div></div>`
       ).join('') : '<div style="color:var(--sub);font-size:13px;">ยังไม่มีเมนู</div>';
     }
 
     function setTxCat(c) { txCat = c; document.getElementById('tx-inc').className='btn-toggle'+(c==='รายรับ'?' active-inc':''); document.getElementById('tx-exp').className='btn-toggle'+(c==='รายจ่าย'?' active-exp':''); }
     function resetTxForm() {
-      document.getElementById('tx-row').value='';
-      document.getElementById('tx-date').value=new Date().toISOString().split('T')[0];
+      document.getElementById('tx-row').value=''; document.getElementById('tx-date').value=new Date().toISOString().split('T')[0];
       document.getElementById('tx-sub').value=''; document.getElementById('tx-amount').value=''; document.getElementById('tx-item').value='';
-      setTxCat('รายจ่าย');
-      document.getElementById('tx-form-title').innerText='บันทึกรายรับ-รายจ่าย (เติมทีหลังได้)';
+      setTxCat('รายจ่าย'); document.getElementById('tx-form-title').innerText='บันทึกรายรับ-รายจ่าย (เติมทีหลังได้)';
     }
     function editTx(row) {
       const t = allTx.find(x=>x.row===row); if (!t) return;
       document.getElementById('tx-row').value=t.row; document.getElementById('tx-account').value=t.account;
       document.getElementById('tx-date').value=t.date; document.getElementById('tx-sub').value=t.subCategory;
       document.getElementById('tx-amount').value=t.amount; document.getElementById('tx-item').value=t.item;
-      setTxCat(t.category);
-      document.getElementById('tx-form-title').innerText='แก้ไขรายการแถว #' + t.row;
+      setTxCat(t.category); document.getElementById('tx-form-title').innerText='แก้ไขรายการแถว #' + t.row;
       window.scrollTo({top:0,behavior:'smooth'});
     }
     function saveTxItem() {
       const payload = {
-        row: document.getElementById('tx-row').value,
-        account: document.getElementById('tx-account').value || 'เงินสด',
-        date: document.getElementById('tx-date').value,
-        category: txCat,
+        row: document.getElementById('tx-row').value, account: document.getElementById('tx-account').value || 'เงินสด',
+        date: document.getElementById('tx-date').value, category: txCat,
         subCategory: document.getElementById('tx-sub').value.trim() || 'ทั่วไป',
-        amount: Number(document.getElementById('tx-amount').value) || 0,
-        item: document.getElementById('tx-item').value.trim()
+        amount: Number(document.getElementById('tx-amount').value) || 0, item: document.getElementById('tx-item').value.trim()
       };
-      const btn = document.getElementById('btn-save-tx');
-      btn.innerText = 'กำลังบันทึก...';
-      callApi('upsertTransaction', payload, res => {
-        if (!res || !res.success) { alert('บันทึกไม่สำเร็จ'); return; }
-        resetTxForm(); loadInitial();
-      }, btn, 'บันทึกรายการ');
+      const btn = document.getElementById('btn-save-tx'); btn.innerText = 'กำลังบันทึก...';
+      callApi('upsertTransaction', payload, res => { if (!res || !res.success) { alert('บันทึกไม่สำเร็จ'); return; } resetTxForm(); loadInitial(); }, btn, 'บันทึกรายการ');
     }
     function deleteTx(row, btnEl) {
-      if (busyAction) return;
-      if (!confirm('ลบรายการนี้ใช่ไหม?')) return;
-      const prevTx = allTx.slice();
-      allTx = allTx.filter(t => t.row !== row);
+      if (busyAction || !confirm('ลบรายการนี้ใช่ไหม?')) return;
+      const prev = allTx.slice(); allTx = allTx.filter(t => t.row !== row);
       renderTxHistory();
       if (btnEl) btnEl.innerText = 'กำลังลบ...';
-      callApi('deleteTransactionRow', { row }, res => {
-        if (!res || !res.success) {
-          allTx = prevTx;
-          renderTxHistory();
-          alert('ลบไม่สำเร็จ');
-          return;
-        }
-        setTimeout(loadInitial, 600);
-      }, btnEl, 'ลบ');
+      callApi('deleteTransactionRow', { row }, res => { if (!res || !res.success) { allTx = prev; renderTxHistory(); alert('ลบไม่สำเร็จ'); return; } setTimeout(loadInitial, 600); }, btnEl, 'ลบ');
     }
     function renderTxHistory() {
       document.getElementById('tx-history-list').innerHTML = allTx.length ? allTx.map(t =>
@@ -599,21 +581,13 @@
     function saveStoreSettings() {
       storeSettings = {
         shopName: document.getElementById('s-shop').value.trim() || 'ร้านของฉัน',
-        promptpay: document.getElementById('s-pp').value.trim(),
-        bankName: document.getElementById('s-bank').value.trim(),
-        bankAccNo: document.getElementById('s-accno').value.trim(),
-        accName: document.getElementById('s-accname').value.trim()
+        promptpay: document.getElementById('s-pp').value.trim(), bankName: document.getElementById('s-bank').value.trim(),
+        bankAccNo: document.getElementById('s-accno').value.trim(), accName: document.getElementById('s-accname').value.trim()
       };
-      const btn = document.getElementById('btn-save-set');
-      btn.innerText = 'กำลังบันทึก...';
-      callApi('saveSettings', storeSettings, res => {
-        document.getElementById('pos-shop-title').innerText = '🛒 ' + storeSettings.shopName;
-        alert(res && res.success ? '✅ ' + res.message : '❌ บันทึกไม่สำเร็จ');
-      }, btn, 'บันทึกการตั้งค่า');
+      const btn = document.getElementById('btn-save-set'); btn.innerText = 'กำลังบันทึก...';
+      callApi('saveSettings', storeSettings, res => { document.getElementById('pos-shop-title').innerText = '🛒 ' + storeSettings.shopName; alert(res && res.success ? '✅ ' + res.message : '❌ บันทึกไม่สำเร็จ'); }, btn, 'บันทึกการตั้งค่า');
     }
-    function runInitSheets() {
-      callApi('initSheets', {}, res => { alert('✅ ' + res.message); loadInitial(); });
-    }
+    function runInitSheets() { callApi('initSheets', {}, res => { alert('✅ ' + res.message); loadInitial(); }); }
   </script>
 </body>
 </html>
