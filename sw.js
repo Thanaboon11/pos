@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nubtang-v20';
+const CACHE_NAME = 'nubtang-v23';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
