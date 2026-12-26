@@ -8,9 +8,15 @@
   "theme_color": "#0284c7",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230284c7'/%3E%3Crect x='96' y='118' width='320' height='236' rx='28' fill='%23ffffff'/%3E%3Crect x='132' y='156' width='248' height='118' rx='14' fill='%230f172a'/%3E%3Crect x='132' y='298' width='112' height='26' rx='10' fill='%230284c7'/%3E%3Crect x='268' y='298' width='112' height='26' rx='10' fill='%23059669'/%3E%3Crect x='150' y='382' width='212' height='34' rx='14' fill='%23e0f2fe'/%3E%3C/svg%3E",
-      "sizes": "192x192 512x512",
-      "type": "image/svg+xml",
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
