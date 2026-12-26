@@ -8,7 +8,8 @@
   <meta name="theme-color" content="#0284c7">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="POS">
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230284c7'/%3E%3Crect x='96' y='118' width='320' height='236' rx='28' fill='%23ffffff'/%3E%3Crect x='132' y='156' width='248' height='118' rx='14' fill='%230f172a'/%3E%3Crect x='132' y='298' width='112' height='26' rx='10' fill='%230284c7'/%3E%3Crect x='268' y='298' width='112' height='26' rx='10' fill='%23059669'/%3E%3Crect x='150' y='382' width='212' height='34' rx='14' fill='%23e0f2fe'/%3E%3C/svg%3E">
+  <link id="apple-icon-192" rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+  <link id="apple-icon-512" rel="apple-touch-icon" sizes="512x512" href="./icon-512.png">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
@@ -29,10 +30,13 @@
     .cat-bar { display:flex; gap:6px; overflow-x:auto; padding-bottom:8px; margin-bottom:8px; }
     .cat-chip { border:1px solid var(--border); background:#fff; color:var(--sub); padding:6px 12px; border-radius:20px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
     .cat-chip.active { background:var(--primary); color:#fff; border-color:var(--primary); }
-    .menu-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:8px; }
-    .menu-item { background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px 8px; text-align:center; cursor:pointer; }
+    .menu-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(115px,1fr)); gap:8px; }
+    .menu-item { background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:10px 8px; text-align:center; cursor:pointer; }
+    .menu-thumb { width:100%; height:74px; object-fit:cover; border-radius:8px; margin-bottom:6px; background:#e2e8f0; }
     .menu-name { font-size:14px; font-weight:700; word-break:break-word; }
     .menu-price { font-size:13px; font-weight:700; color:var(--primary); margin-top:4px; }
+    .img-preview-box { display:flex; align-items:center; gap:10px; margin-top:6px; }
+    .img-preview { width:64px; height:64px; object-fit:cover; border-radius:10px; border:1px solid var(--border); background:#f8fafc; }
     .cart-row { padding:10px 0; border-bottom:1px dashed #e2e8f0; font-size:13px; }
     .cart-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
     .cart-controls { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; }
@@ -122,6 +126,15 @@
           </div>
           <div class="form-group"><label>บาร์โค้ด (เว้นได้)</label><input type="text" id="m-barcode" placeholder="สแกนหรือกรอก"></div>
         </div>
+        <div class="form-group">
+          <label>รูปเมนู (ใส่ URL หรือเลือกรูปโดยตรงทีหลังได้)</label>
+          <input type="text" id="m-image" placeholder="https://... หรือเว้นไว้" oninput="syncImagePreview('m-image','m-preview')">
+          <div class="img-preview-box">
+            <img id="m-preview" class="img-preview" alt="ตัวอย่างรูปเมนู" style="display:none;">
+            <input type="file" accept="image/*" onchange="handleImageUpload(event,'m-image','m-preview')">
+            <button type="button" class="btn btn-sm btn-danger" onclick="clearImageField('m-image','m-preview')">ลบรูป</button>
+          </div>
+        </div>
         <div class="grid-2">
           <button type="button" class="btn" id="btn-save-menu" onclick="saveMenuItem()">บันทึกเมนู</button>
           <button type="button" class="btn btn-dark" onclick="resetMenuForm()">ล้างฟอร์ม</button>
@@ -180,6 +193,15 @@
       <div class="card">
         <div class="card-title">ตั้งค่าร้าน & ช่องทางรับเงิน</div>
         <div class="form-group"><label>ชื่อร้าน</label><input type="text" id="s-shop" placeholder="ร้านของฉัน"></div>
+        <div class="form-group">
+          <label>รูปไอคอน / โลโก้ร้าน (ใส่ URL หรืออัปโหลดไฟล์ทีหลังได้)</label>
+          <input type="text" id="s-icon" placeholder="https://... หรือเว้นไว้ใช้ ./icon-512.png" oninput="syncImagePreview('s-icon','s-preview')">
+          <div class="img-preview-box">
+            <img id="s-preview" class="img-preview" src="./icon-512.png" alt="ตัวอย่างโลโก้">
+            <input type="file" accept="image/*" onchange="handleImageUpload(event,'s-icon','s-preview')">
+            <button type="button" class="btn btn-sm btn-danger" onclick="clearImageField('s-icon','s-preview','./icon-512.png')">รีเซ็ต</button>
+          </div>
+        </div>
         <div class="form-group"><label>เบอร์/เลขพร้อมเพย์</label><input type="tel" id="s-pp" placeholder="เว้นได้"></div>
         <div class="grid-2">
           <div class="form-group"><label>ธนาคาร</label><input type="text" id="s-bank" placeholder="เว้นได้"></div>
@@ -247,7 +269,7 @@
     const API_URL = 'https://script.google.com/macros/s/AKfycbwGEALN9SxYYsITke9bcFw9j3NrkFZBPs5cL4JmHqGJIq61BgApvY944Hes6tB-X3j8Jg/exec';
 
     let allMenus = [], allStocks = [], allTx = [], cart = [], activeCat = 'ทั้งหมด', payMethod = 'promptpay', txCat = 'รายจ่าย';
-    let storeSettings = { shopName:'ร้านของฉัน', promptpay:'', bankName:'', bankAccNo:'', accName:'' };
+    let storeSettings = { shopName:'ร้านของฉัน', promptpay:'', bankName:'', bankAccNo:'', accName:'', iconUrl:'' };
     let busyAction = false, scanMode = 'sale', scanStream = null, scanTimer = null;
 
     window.onload = function() {
@@ -255,6 +277,52 @@
       resetTxForm();
       loadInitial();
     };
+
+    function syncImagePreview(inputId, imgId, fallback) {
+      const val = (document.getElementById(inputId).value || '').trim();
+      const img = document.getElementById(imgId);
+      if (val) { img.src = val; img.style.display = 'block'; }
+      else if (fallback) { img.src = fallback; img.style.display = 'block'; }
+      else { img.removeAttribute('src'); img.style.display = 'none'; }
+    }
+
+    function clearImageField(inputId, imgId, fallback) {
+      document.getElementById(inputId).value = '';
+      syncImagePreview(inputId, imgId, fallback);
+    }
+
+    function handleImageUpload(ev, inputId, imgId) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const maxSide = 512;
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+            else { w = Math.round(w * maxSide / h); h = maxSide; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          document.getElementById(inputId).value = dataUrl;
+          syncImagePreview(inputId, imgId);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyStoreIcon(url) {
+      const target = (url || '').trim() || './icon-512.png';
+      document.getElementById('apple-icon-192').href = target;
+      document.getElementById('apple-icon-512').href = target;
+      document.getElementById('s-preview').src = target;
+      document.getElementById('s-preview').style.display = 'block';
+    }
 
     function apiGet(action, onDone) {
       const ctrl = new AbortController();
@@ -321,10 +389,12 @@
         storeSettings = Object.assign(storeSettings, res.settings || {});
         document.getElementById('pos-shop-title').innerText = '🛒 ' + (storeSettings.shopName || 'รายการสินค้า');
         document.getElementById('s-shop').value = storeSettings.shopName || '';
+        document.getElementById('s-icon').value = storeSettings.iconUrl || '';
         document.getElementById('s-pp').value = storeSettings.promptpay || '';
         document.getElementById('s-bank').value = storeSettings.bankName || '';
         document.getElementById('s-accno').value = storeSettings.bankAccNo || '';
         document.getElementById('s-accname').value = storeSettings.accName || '';
+        applyStoreIcon(storeSettings.iconUrl || '');
 
         const sel = document.getElementById('tx-account');
         const prev = sel.value;
@@ -342,7 +412,7 @@
       document.getElementById('cat-bar').innerHTML = cats.map(c => `<button type="button" class="cat-chip ${activeCat===c?'active':''}" onclick="activeCat='${c}';renderPosMenus();">${c}</button>`).join('');
       const list = activeCat === 'ทั้งหมด' ? openMenus : openMenus.filter(m => m.category === activeCat);
       document.getElementById('menu-grid').innerHTML = list.length ? list.map(m =>
-        `<div class="menu-item" onclick="addToCart('${m.id}')"><div class="menu-name">${m.name}</div><div class="menu-price">${Number(m.price).toFixed(2)} บ.</div></div>`
+        `<div class="menu-item" onclick="addToCart('${m.id}')">${m.image ? `<img class="menu-thumb" src="${m.image}" alt="${m.name}">` : ''}<div class="menu-name">${m.name}</div><div class="menu-price">${Number(m.price).toFixed(2)} บ.</div></div>`
       ).join('') : '<div style="color:var(--sub);font-size:13px;">ยังไม่มีเมนูที่เปิดขาย</div>';
     }
 
@@ -509,6 +579,7 @@
       document.getElementById('m-row').value=''; document.getElementById('m-id').value='';
       document.getElementById('m-name').value=''; document.getElementById('m-cat').value='';
       document.getElementById('m-price').value=''; document.getElementById('m-status').value='เปิดขาย'; document.getElementById('m-barcode').value='';
+      document.getElementById('m-image').value=''; syncImagePreview('m-image','m-preview');
       document.getElementById('menu-form-title').innerText='เพิ่มเมนู (กรอกแค่ชื่อก็ได้ ใส่ทีหลังได้)';
     }
     function editMenu(row) {
@@ -516,6 +587,7 @@
       document.getElementById('m-row').value=m.row; document.getElementById('m-id').value=m.id;
       document.getElementById('m-name').value=m.name; document.getElementById('m-cat').value=m.category;
       document.getElementById('m-price').value=m.price; document.getElementById('m-status').value=m.status; document.getElementById('m-barcode').value=m.barcode||'';
+      document.getElementById('m-image').value=m.image||''; syncImagePreview('m-image','m-preview');
       document.getElementById('menu-form-title').innerText='แก้ไขเมนู #' + m.row;
       window.scrollTo({top:0,behavior:'smooth'});
     }
@@ -526,7 +598,8 @@
         category: document.getElementById('m-cat').value.trim() || 'ทั่วไป',
         price: Number(document.getElementById('m-price').value) || 0,
         status: document.getElementById('m-status').value,
-        barcode: document.getElementById('m-barcode').value.trim()
+        barcode: document.getElementById('m-barcode').value.trim(),
+        image: document.getElementById('m-image').value.trim()
       };
       const btn = document.getElementById('btn-save-menu'); btn.innerText = 'กำลังบันทึก...';
       callApi('upsertMenu', payload, res => { if (!res || !res.success) { alert('บันทึกไม่สำเร็จ'); return; } resetMenuForm(); loadInitial(); }, btn, 'บันทึกเมนู');
@@ -540,7 +613,7 @@
     }
     function renderMenuManage() {
       document.getElementById('menu-manage-list').innerHTML = allMenus.length ? allMenus.map(m =>
-        `<div class="list-row"><div><b>${m.name}</b> <span style="color:var(--sub);font-size:12px;">(${m.category} • ${m.status}${m.barcode?' • '+m.barcode:''})</span><br><span style="color:var(--primary);font-weight:700;">${Number(m.price).toFixed(2)} บ.</span></div><div class="row-actions"><button type="button" class="btn btn-sm btn-warn" onclick="editMenu(${m.row})">แก้ไข</button><button type="button" class="btn btn-sm btn-danger" onclick="deleteMenu(${m.row}, this)">ลบ</button></div></div>`
+        `<div class="list-row"><div style="display:flex;align-items:center;gap:8px;min-width:0;">${m.image ? `<img class="img-preview" style="width:46px;height:46px;flex-shrink:0;" src="${m.image}" alt="${m.name}">` : ''}<div><b>${m.name}</b> <span style="color:var(--sub);font-size:12px;">(${m.category} • ${m.status}${m.barcode?' • '+m.barcode:''})</span><br><span style="color:var(--primary);font-weight:700;">${Number(m.price).toFixed(2)} บ.</span></div></div><div class="row-actions"><button type="button" class="btn btn-sm btn-warn" onclick="editMenu(${m.row})">แก้ไข</button><button type="button" class="btn btn-sm btn-danger" onclick="deleteMenu(${m.row}, this)">ลบ</button></div></div>`
       ).join('') : '<div style="color:var(--sub);font-size:13px;">ยังไม่มีเมนู</div>';
     }
 
@@ -584,11 +657,16 @@
     function saveStoreSettings() {
       storeSettings = {
         shopName: document.getElementById('s-shop').value.trim() || 'ร้านของฉัน',
+        iconUrl: document.getElementById('s-icon').value.trim(),
         promptpay: document.getElementById('s-pp').value.trim(), bankName: document.getElementById('s-bank').value.trim(),
         bankAccNo: document.getElementById('s-accno').value.trim(), accName: document.getElementById('s-accname').value.trim()
       };
       const btn = document.getElementById('btn-save-set'); btn.innerText = 'กำลังบันทึก...';
-      callApi('saveSettings', storeSettings, res => { document.getElementById('pos-shop-title').innerText = '🛒 ' + storeSettings.shopName; alert(res && res.success ? '✅ ' + res.message : '❌ บันทึกไม่สำเร็จ'); }, btn, 'บันทึกการตั้งค่า');
+      callApi('saveSettings', storeSettings, res => {
+        document.getElementById('pos-shop-title').innerText = '🛒 ' + storeSettings.shopName;
+        applyStoreIcon(storeSettings.iconUrl);
+        alert(res && res.success ? '✅ ' + res.message : '❌ บันทึกไม่สำเร็จ');
+      }, btn, 'บันทึกการตั้งค่า');
     }
     function runInitSheets() { callApi('initSheets', {}, res => { alert('✅ ' + res.message); loadInitial(); }); }
   </script>
